@@ -1,0 +1,8 @@
+.git
+dist
+node_modules
+.env*
+*.sqlite*
+*.db*
+generated_images
+*.zip

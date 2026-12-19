@@ -1,0 +1,70 @@
+# Reality Quest
+
+Make decisions. Face consequences. Build your skills.
+
+## Start locally
+
+Install Node.js 24 LTS (24.14 or newer). Download the repository using **Code → Download ZIP** or clone it. Extract the ZIP to a writable directory. Windows users can run Start-Windows.cmd. The first installation needs internet for npm. On other platforms, or to rebuild, run these commands inside the extracted folder.
+
+    npm ci
+    npm run build
+    npm start
+
+Open http://127.0.0.1:3000 and register a nickname with a password of at least 10 characters. Use a second browser profile for crew play. Clear The festival favor on both accounts. Create a crew under Multiplayer, share its invitation code, and join on the other account. Keep both players online. Share clues and vote together. A tie requires changing a vote.
+
+For administration, register first. From a trusted terminal in the same directory with the same DB_PATH, run the command below with your nickname. Reload and open Staff. There are no default admin credentials.
+
+    node server/admin.ts your_nickname
+
+Only promote accounts whose ownership you have verified. Admins can assign Teacher and Organizer roles. Both manage their own events. Use Staff → Create QR on a published mission, then Campus QR codes to download the image. A phone's camera opens the link. For phones, use a reachable HTTPS domain. A QR grants access to a mission and does not prove presence.
+
+## Architecture and delivery
+
+- React and TypeScript with Vite. The home scene uses original rendered artwork. World loads an interactive, rotatable Three.js map on demand with equivalent district buttons for keyboards and devices without WebGL.
+- Express on Node 24 serves the built client and JSON API. Server-owned mission snapshots keep an attempt consistent across edits. SQLite transactions serialize votes, costs, rewards and membership changes. Sessions use random HttpOnly cookie tokens, stored as digests. Passwords use salted scrypt. Helmet, origin checks, Zod validation and IP rate limits are enabled.
+- 30 missions across eight districts. Five are School, ten College, ten Advanced, plus five College co-op missions. Each has two decisions, a complication, skill changes and a time bonus. The opening favor unlocks an extra response in selected missions. Difficulty changes recommendations and the starting clock. Hours are simulated. Negative money is virtual credit. Low energy forces rest. The crew initiator sets the clock. Replays add only the improvement over your previous best XP for that mission. Each skill counts once per mission step.
+- Player profiles include skill indicators, achievements, optional reflections, team history, last 50 completed runs and notification preferences. Leaderboards are opt-in. Events use invite codes, time windows, capacity, mission filters and team size. Event standings use the best XP per mission. Staff activity lists cumulative XP including retries.
+- Truth Hunter offers safe fictional evidence. Startup Lab stores a venture brief. Career and startup scenarios reuse authored situations with the player's selected context. Crew cooperation uses private clues, sharing, a common wallet and revisable votes, without open chat.
+- The mission editor uses validated JSON. Copy the structure of an existing mission. Use zero for no prerequisite, four clues for co-op or an empty list for solo play. Keep the first mission solo and accessible. The server rejects dependency cycles and prevents removing missions required by other quests or scheduled events. New missions start unpublished.
+
+## Data and routes
+
+See server/schema.sql. Players own sessions, skills, badges, reflections, inbox entries and unlocks. Teams link members and event entrants. Runs connect versioned mission data, participants, votes and decisions. Mission choices and consequences are embedded JSON. Rankings are queries. Reports and audit records support moderation.
+
+The client uses one root URL with in-app navigation for Home, Register, Login, World, districts, Missions, Play, Startup, Multiplayer, Events, Rankings, Profile, Notifications and Staff. Reload restores the active run. Campus links use /?campus=CODE.
+
+All API actions use POST /api/ followed by an action name with JSON. Public actions include state, preview, register, login and logout. Player actions include start, choose, reflect, dismiss, nova, profile, startup, create, join, leave, pool, enroll, board, scan, report and clear. Staff use panel and createEvent. Admin actions include save, delete, publish, category, removeCategory, role, disable, qr, image and resolve.
+
+## Deploy on a single host
+
+Use persistent local storage and an HTTPS reverse proxy. Set APP_ORIGIN exactly to the public origin without a trailing slash. Replace the example domain below. The container listens on port 3000. Forward traffic from the proxy to the local port and ensure the volume is writable by the node user.
+
+    docker build -t reality-quest .
+    docker run -d --name quest --restart unless-stopped -p 127.0.0.1:3000:3000 -v quest-data:/data -e APP_ORIGIN=https://quest.example.org reality-quest
+    docker exec quest node server/admin.ts your_nickname
+
+Run the last command after registering. Use TRUST_PROXY=1 only behind exactly one trusted proxy which overwrites forwarded headers. Check GET /healthz for readiness. The app closes the HTTP listener and SQLite connection on shutdown. Create a verified snapshot from a trusted shell with the same DB_PATH. Use a new file name and keep backups off the public server.
+
+    npm run backup -- /secure-backups/quest-01.sqlite
+
+To restore, stop the server, preserve the entire old database directory including WAL files, and point DB_PATH to a fresh copy of the snapshot in a clean directory. Restart and verify player progress. Restrict file access to the service account. Backups contain player data and active session records. Test restoration before a live event.
+
+| Variable | Purpose |
+|---|---|
+| NODE_ENV | production in Docker, requires HTTPS APP_ORIGIN |
+| APP_ORIGIN | public HTTPS origin for cookies, origin checks and QR codes |
+| HOST, PORT | default 127.0.0.1 and 3000, Docker binds 0.0.0.0 |
+| DB_PATH | defaults to quest.sqlite, Docker uses /data/quest.sqlite |
+| TRUST_PROXY | optional single trusted proxy setting |
+| GEMINI_API_KEY | optional secret on the server only |
+| GEMINI_MODEL | optional model override, default gemini-2.5-flash |
+
+NOVA supports Hint, Explain, Analyze and Reflect. Without a key, on provider failure or after a 6.5 second timeout it identifies itself as Built-in guide. Gemini receives the level, coaching mode, mission title, options, latest consequence and remaining hours. Keep personal data out of authored missions. Reflections, credentials and player nicknames are excluded from the request. Output renders as text with no tool access. Review institutional consent and provider rules before enabling external processing for minors.
+
+To use a local configuration file, copy .env.example to .env and start with `node --env-file=.env server/index.ts` after building. The normal npm start command reads the process environment. Never commit real secrets.
+
+## Verification and limits
+
+Run npm test for eleven Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
+
+The local production build, HTTP tests and Chromium flows at 390 and 1360 pixels passed during development. The live Gemini service, Docker host, Windows launcher, physical phones and large concurrent events have not been verified. Vite reports the optional 3D chunk over 500 kB before compression. The app uses a single SQLite writer and periodic polling. It is intended for a supervised pilot. Before broad school deployment, add account recovery, retention and deletion controls, independent accessibility and safety review, load testing and monitoring. For horizontal scaling migrate to PostgreSQL, shared rate limits and push updates. Extend the short two-round missions with deeper career and venture-specific branches.
