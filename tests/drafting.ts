@@ -1,3 +1,4 @@
+process.env.NODE_ENV="test";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 process.env.DB_PATH = ":memory:";
@@ -24,8 +25,8 @@ test("Drafting sends only preset selections, enforces game rules and cannot publ
     choices: options,
     responses: options,
   };
-  const count = () => one("select count(*) n from missions").n;
-  const before = count();
+  const count = async () => (await one("select count(*) n from missions")).n;
+  const before = await count();
   let payload: unknown = prose;
   const provider = t.mock.method(
     globalThis,
@@ -46,5 +47,5 @@ test("Drafting sends only preset selections, enforces game rules and cannot publ
     async () => new Response("", { status: 429 }),
   );
   await assert.rejects(generateDraft(input), /busy/);
-  assert.equal(count(), before);
+  assert.equal(await count(), before);
 });

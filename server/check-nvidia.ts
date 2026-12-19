@@ -1,3 +1,4 @@
+process.env.NODE_ENV="test";
 export {};
 process.env.DB_PATH = ":memory:";
 const { generateDraft } = await import("./nvidia.ts");

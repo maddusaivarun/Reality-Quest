@@ -2,6 +2,26 @@
 
 Make decisions. Face consequences. Build your skills.
 
+## Deploy to Vercel
+
+[Import Reality Quest](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmaddusaivarun%2FReality-Quest) or use Add New → Project and select the existing GitHub repository to keep updates connected.
+
+1. Use the repository root, Node.js 24.x and the committed vercel.json. Leave the build and output overrides off. The build command is `npm run build:vercel`. The build creates the static site and one API function together. Uploading dist alone omits the backend.
+2. Connect a new [Turso Cloud database](https://vercel.com/marketplace/tursocloud/database) to the project. Ensure TURSO_DATABASE_URL and TURSO_AUTH_TOKEN are available to the production environment. Use a separate database for previews. Choose a database near the Vercel function. Existing local player records are not transferred automatically.
+3. For optional AI, configure a fresh NVIDIA_API_KEY privately in Vercel under Settings → Environment Variables. The server reads this at runtime. Keep credentials out of VITE_ variables. Without it the practice room uses built-in content and admins can write missions manually.
+4. Deploy or redeploy after connecting storage or changing environment variables. Leave DB_PATH, HOST, PORT, TRUST_PROXY and APP_ORIGIN unset on Vercel. The API uses the HTTPS request host for origin checks and campus links. Use the stable production domain to generate campus QR codes.
+5. Visit `/healthz` on the deployed domain. Expect `{"status":"ok"}`. The first request creates tables and seeds 30 missions. Missing credentials produce an explicit configuration error. Verify signup, a decision, refresh, sign-in from another device and a crew mission before inviting students.
+
+To appoint the first admin, register your own account and confirm the exact lower-case handle in the database. In the private Turso SQL console run the statement below after substituting your verified handle. Reload the app to see Staff.
+
+    UPDATE players SET role='Admin' WHERE handle='your_verified_handle';
+
+Use Turso backups for hosted data. The local backup script only covers the on-disk database. For large shared campus networks configure shared traffic limits in front of the function, monitor database latency and review access, privacy and provider usage terms. The built-in application rate limits are per instance. A successful build does not verify a specific hosted database or AI key.
+
+### Vercel package checks
+
+Run `npm run build:vercel` and start a disposable libSQL server with an **empty** database on 127.0.0.1:38080. Run `node tests/vercel.mjs` to exercise the generated function against the local server. The test runs two instances, creates test accounts and checks progress, cookies, XP and multiplayer. Never point this test at production.
+
 ## Start locally
 
 Install Node.js 24 LTS (24.14 or newer). Download the repository using **Code → Download ZIP** or clone it. Extract the ZIP to a writable directory. Windows users can run Start-Windows.cmd. The first installation needs internet for npm. On other platforms, or to rebuild, run these commands inside the extracted folder.
@@ -33,7 +53,7 @@ See server/schema.sql. Players own sessions, skills, badges, reflections, inbox 
 
 The client uses one root URL with in-app navigation for Home, Register, Login, World, districts, Missions, Play, Startup, Multiplayer, Events, Rankings, Profile, Notifications and Staff. Reload restores the active run. Campus links use /?campus=CODE.
 
-All API actions use POST /api/ followed by an action name with JSON. Public actions include state, preview, register, login and logout. Player actions include start, choose, reflect, dismiss, profile, startup, create, join, leave, pool, enroll, board, scan, report and clear. Staff use panel and createEvent. Admin actions include save, delete, publish, category, removeCategory, role, disable, qr, image and resolve.
+Health uses GET /healthz. Other API actions use POST /api/ followed by an action name with JSON. Public actions include state, preview, register, login and logout. Player actions include practice, start, choose, reflect, dismiss, profile, startup, create, join, leave, pool, enroll, board, scan, report and clear. Staff use panel and createEvent. Admin actions include draft, save, delete, publish, category, removeCategory, role, disable, qr, image and resolve.
 
 ## Deploy on a single host
 
@@ -65,7 +85,7 @@ To use a local configuration file, copy .env.example to .env and start with `nod
 
 Run npm test for fourteen Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
 
-The local production build, HTTP tests and Chromium flows at 390 and 1360 pixels passed during development. The Docker host, Windows launcher, physical phones and large concurrent events have not been verified. Vite reports the optional 3D chunk over 500 kB before compression. The app uses a single SQLite writer and periodic polling. It is intended for a supervised pilot. Before broad school deployment, add account recovery, retention and deletion controls, independent accessibility and safety review, load testing and monitoring. For horizontal scaling migrate to PostgreSQL, shared rate limits and push updates. Extend the short two-round missions with deeper career and venture-specific branches.
+The local production build, HTTP tests and Chromium flows at 390 and 1360 pixels passed during development. The Docker host, Windows launcher, physical phones and large concurrent events have not been verified. Vite reports the optional 3D chunk over 500 kB before compression. The app supports local SQLite or hosted Turso with periodic polling. It is intended for a supervised pilot. Before broad school deployment, add account recovery, retention and deletion controls, independent accessibility and safety review, load testing and monitoring. For horizontal scaling migrate to PostgreSQL, shared rate limits and push updates. Extend the short two-round missions with deeper career and venture-specific branches.
 
 ## Optional NVIDIA drafting for administrators
 

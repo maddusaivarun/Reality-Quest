@@ -6,3 +6,5 @@ node_modules
 *.db*
 generated_images
 *.zip
+
+.vercel

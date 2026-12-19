@@ -1,0 +1,8 @@
+.env*
+*.db*
+*.sqlite*
+*.zip
+dist/
+generated_images/
+node_modules/
+.codex/

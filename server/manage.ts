@@ -40,14 +40,14 @@ const event = z.object({
   size: id.max(4),
   missions: z.array(id).min(1).max(100),
 });
-export function manage(
+export async function manage(
   uid: number,
   admin: boolean,
   action: string,
   b: Record<string, any>,
 ) {
   if (action !== "panel")
-    write(
+    await write(
       "insert into audit(uid,action,at) values(?,?,?)",
       uid,
       action,
@@ -64,9 +64,11 @@ export function manage(
     );
     for (const mid of e.missions) {
       const m = JSON.parse(
-        one(
-          "select data from missions where id=? and published and not deleted",
-          mid,
+        (
+          await one(
+            "select data from missions where id=? and published and not deleted",
+            mid,
+          )
         )?.data || "null",
       );
       check(
@@ -78,7 +80,7 @@ export function manage(
         "Match mission difficulty and team format.",
       );
     }
-    write(
+    await write(
       "insert into events(owner,data,code) values(?,?,?)",
       uid,
       JSON.stringify(e),
@@ -87,40 +89,39 @@ export function manage(
     return;
   }
   if (action === "panel") {
-    const events = all(
+    const entries = await all(
       "select * from events where owner=? or ?",
       uid,
       +admin,
-    ).map((x) => {
-      const e: EventSpec = JSON.parse(x.data);
-      const people = all(
-        `select handle,teams.name as team,players.id from entrants join players on uid=players.id left join teams on tid=teams.id where eid=?`,
-        x.id,
-      ).map((p) => ({
-        ...p,
-        ...one(
-          `select count(distinct mid) done,coalesce(sum(json_extract(data,'$.xp')),0) xp,max(at) last from roster join runs on rid=id join decisions using(rid) where uid=? and eid=? and ended>0`,
-          p.id,
-          x.id,
-        ),
-        badges: all("select name from badges where uid=?", p.id).map(
-          (y) => y.name,
-        ),
-      }));
-      return { ...e, code: x.code, people };
-    });
+    );
+    const participants = await all(
+      `select e.eid,p.handle,t.name team,p.id,count(distinct r.mid) done,coalesce(sum(json_extract(d.data,'$.xp')),0) xp,max(d.at) last,
+    (select json_group_array(name) from badges where uid=p.id) as badges
+    from entrants e join events v on e.eid=v.id join players p on e.uid=p.id left join teams t on e.tid=t.id
+    left join roster a on a.uid=e.uid left join runs r on r.id=a.rid and r.eid=e.eid and r.ended>0
+    left join decisions d on d.rid=r.id where v.owner=? or ? group by e.eid,p.id`,
+      uid,
+      +admin,
+    );
+    const events = entries.map((x) => ({
+      ...JSON.parse(x.data),
+      code: x.code,
+      people: participants
+        .filter((p) => p.eid === x.id)
+        .map((p) => ({ ...p, badges: JSON.parse(p.badges) })),
+    }));
     return {
       events,
       ...(admin
         ? {
-            users: all("select id,handle,role,disabled,xp from players"),
-            reports: all("select * from reports where closed=0"),
-            missions: all("select * from missions where not deleted").map(
-              (x) => ({ ...x, data: JSON.parse(x.data) }),
-            ),
-            qr: all("select * from qr"),
+            users: await all("select id,handle,role,disabled,xp from players"),
+            reports: await all("select * from reports where closed=0"),
+            missions: (
+              await all("select * from missions where not deleted")
+            ).map((x) => ({ ...x, data: JSON.parse(x.data) })),
+            qr: await all("select * from qr"),
             drafting: Boolean(process.env.NVIDIA_API_KEY?.trim()),
-            stats: one(
+            stats: await one(
               "select count(*) runs,count(nullif(ended,0)) finished from runs",
             ),
           }
@@ -138,7 +139,7 @@ export function manage(
         );
       if (b.id)
         check(
-          one(
+          await one(
             "select id from missions where id=? and not deleted",
             id.parse(b.id),
           ),
@@ -149,7 +150,7 @@ export function manage(
       while (parent) {
         check(!seen.has(parent), "Circular mission prerequisite.");
         seen.add(parent);
-        const row = one(
+        const row = await one(
           "select data from missions where id=? and published and not deleted",
           parent,
         );
@@ -157,23 +158,23 @@ export function manage(
         parent = JSON.parse(row.data).requires;
       }
       check(
-        one("select 1 from categories where name=?", m.category) &&
+        (await one("select 1 from categories where name=?", m.category)) &&
           (!m.requires ||
             (m.requires !== b.id &&
-              one(
+              (await one(
                 "select 1 from missions where id=? and not deleted",
                 m.requires,
-              ))),
+              )))),
         "Check category and prerequisite.",
       );
       if (b.id)
-        write(
+        await write(
           "update missions set data=? where id=? and not deleted",
           JSON.stringify(m),
           id.parse(b.id),
         );
       else
-        write(
+        await write(
           "insert into missions(data,published) values(?,0)",
           JSON.stringify(m),
         );
@@ -181,29 +182,29 @@ export function manage(
     }
     case "delete":
     case "publish":
-      const current = one(
+      const current = await one(
         "select published from missions where id=? and not deleted",
         id.parse(b.id),
       );
       check(current, "Mission unavailable.");
       if (current.published || action === "delete") {
         check(
-          !one(
+          !(await one(
             "select 1 from missions where not deleted and json_extract(data,'$.requires')=?",
             b.id,
-          ),
+          )),
           "Remove dependent prerequisites first.",
         );
         check(
-          !one(
+          !(await one(
             "select 1 from events e,json_each(e.data,'$.missions') j where j.value=? and julianday(json_extract(e.data,'$.end'))>julianday('now')",
             b.id,
-          ),
+          )),
           "An upcoming or active event uses this mission.",
         );
       }
       check(b.id !== 1, "The opening mission must remain available.");
-      write(
+      await write(
         action === "delete"
           ? "update missions set deleted=1 where id=?"
           : "update missions set published=1-published where id=?",
@@ -214,73 +215,82 @@ export function manage(
     case "disable":
       check(b.id !== uid, "You cannot change your own access.");
       if (action === "role")
-        write(
+        await write(
           "update players set role=? where id=?",
           z.enum(roles).parse(b.role),
           id.parse(b.id),
         );
       else
-        write(
+        await write(
           "update players set disabled=1-disabled where id=?",
           id.parse(b.id),
         );
-      write("delete from sessions where uid=?", b.id);
+      await write("delete from sessions where uid=?", b.id);
       break;
     case "qr":
       check(
-        one(
+        await one(
           "select id from missions where id=? and not deleted",
           id.parse(b.id),
         ),
       );
-      write("insert into qr values(?,?)", code(), b.id);
+      await write("insert into qr values(?,?)", code(), b.id);
       break;
     case "resolve":
-      write("update reports set closed=1 where id=?", id.parse(b.id));
+      await write("update reports set closed=1 where id=?", id.parse(b.id));
       break;
     case "category":
-      write("insert or ignore into categories values(?)", word.parse(b.name));
+      await write(
+        "insert or ignore into categories values(?)",
+        word.parse(b.name),
+      );
       break;
     case "removeCategory":
       check(
-        !one(
+        !(await one(
           "select 1 from missions where not deleted and json_extract(data,'$.category')=?",
           word.parse(b.name),
-        ),
+        )),
         "Category is in use.",
       );
-      write("delete from categories where name=?", b.name);
+      await write("delete from categories where name=?", b.name);
       break;
     default:
       check(false);
   }
 }
-export function enroll(uid: number, key: string) {
-  const row = one("select * from events where code=?", key);
+export async function enroll(uid: number, key: string) {
+  const row = await one("select * from events where code=?", key);
   check(row, "Check your invitation.");
   const e: EventSpec = JSON.parse(row.data),
-    tid = team(uid)?.id;
+    tid = (await team(uid))?.id;
   check(
     Date.parse(e.end) > Date.now() &&
-      one("select count(*) n from entrants where eid=?", row.id).n < e.capacity,
+      (await one("select count(*) n from entrants where eid=?", row.id)).n <
+        e.capacity,
     "Event full or closed.",
   );
   check(
     e.mode === "Solo" ||
       (tid &&
-        one("select count(*) n from members where tid=? and active", tid).n ===
-          e.size),
+        (
+          await one(
+            "select count(*) n from members where tid=? and active",
+            tid,
+          )
+        ).n === e.size),
     "Join a team of " + e.size + " first.",
   );
-  write(
+  await write(
     "insert or ignore into entrants values(?,?,?)",
     row.id,
     uid,
     tid || null,
   );
 }
-export function board(uid: number, kind: string, eid: number) {
-  if (eid) check(one("select 1 from entrants where uid=? and eid=?", uid, eid));
+export async function board(uid: number, kind: string, eid: number) {
+  if (eid)
+    check(await one("select 1 from entrants where uid=? and eid=?", uid, eid));
   const score: Record<string, string> = {
     XP: "xp",
     Missions:
@@ -303,7 +313,7 @@ export function board(uid: number, kind: string, eid: number) {
       "(select sum(best) from (select max(json_extract(data,'$.xp')) best from roster join runs r on r.id=rid join decisions using(rid) where uid=p.id and ended>0 and eid=" +
       eid +
       " group by mid))";
-  return all(
+  return await all(
     "select handle,avatar," +
       expr +
       " score from players p where public and not disabled and score>0 order by score desc,handle limit 50",
