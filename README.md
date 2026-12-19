@@ -59,11 +59,11 @@ To restore, stop the server, preserve the entire old database directory includin
 
 All missions, choices, scoring and reflections run without external AI services. No model API key is required.
 
-To use a local configuration file, copy .env.example to .env and start with `node --env-file=.env server/index.ts` after building. The normal npm start command reads the process environment. Never commit real secrets.
+To use a local configuration file, copy .env.example to .env and start with `node --env-file=.env server/index.ts` after building. The normal npm start command loads the local .env file when present. Existing environment variables take precedence. Never commit real secrets.
 
 ## Verification and limits
 
-Run npm test for thirteen Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
+Run npm test for fourteen Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
 
 The local production build, HTTP tests and Chromium flows at 390 and 1360 pixels passed during development. The Docker host, Windows launcher, physical phones and large concurrent events have not been verified. Vite reports the optional 3D chunk over 500 kB before compression. The app uses a single SQLite writer and periodic polling. It is intended for a supervised pilot. Before broad school deployment, add account recovery, retention and deletion controls, independent accessibility and safety review, load testing and monitoring. For horizontal scaling migrate to PostgreSQL, shared rate limits and push updates. Extend the short two-round missions with deeper career and venture-specific branches.
 
@@ -82,3 +82,6 @@ If NVIDIA_API_KEY is configured, the server can request a short in-character fol
 On Windows, run Start-NVIDIA.cmd with Node 24.14+ installed. A hidden PowerShell prompt accepts a fresh key for the current process only. A test draft consumes one provider request and is discarded. Open http://127.0.0.1:3000 after the check passes. Close the server to end the session. Start-Windows.cmd remains available without this test.
 
 On a server use a private environment variable and run npm run check:nvidia to verify an actual draft before starting the application. The check can consume quota. Do not set the key in client-side variables or repository files. Keep external services disabled until usage rights and student safety controls are approved. The existing GitHub Actions workflow uses no NVIDIA credentials and performs no deployment.
+
+
+Run `npm run test:nvidia` on the server to verify the three Practice Room routes and admin draft saving through authenticated HTTP. This opt-in check uses a disposable database and real NVIDIA quota. It fails when any route falls back to built-in content. A 503 response is retried once within the same deadline if the requested delay is at most five seconds. No credentials are required for normal automated tests.

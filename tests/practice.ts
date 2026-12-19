@@ -72,3 +72,23 @@ test("Only simulation artwork is sent. Invalid output and network failures fall 
       offline.source.includes("unavailable"),
   );
 });
+test("One retry on temporary service failure, then local fallback", async (t) => {
+  process.env.NVIDIA_API_KEY = "local-fixture";
+  const mock = t.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(null, { status: 503, headers: { "Retry-After": "0" } }),
+  );
+  const result = await practice(
+    { kind: "evidence", round: 0, answer: 0 },
+    "School",
+    "Designer",
+  );
+  assert.equal(mock.mock.calls.length, 2);
+  assert(
+    "source" in result &&
+      result.source.includes("unavailable") &&
+      !result.reply,
+  );
+});

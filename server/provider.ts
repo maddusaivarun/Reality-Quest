@@ -1,3 +1,4 @@
+import { setTimeout as wait } from "node:timers/promises";
 import { check, Invalid } from "./db.ts";
 export const model = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 export const configured = () => Boolean(process.env.NVIDIA_API_KEY?.trim());
@@ -21,26 +22,34 @@ export async function complete(
           },
         ]
       : prompt;
-    const response = await fetch(
-      "https://integrate.api.nvidia.com/v1/chat/completions",
-      {
-        method: "POST",
-        redirect: "error",
-        signal: AbortSignal.timeout(30000),
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + key,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [{ role: "user", content }],
-          temperature: 0.4,
-          max_tokens,
-          stream: false,
-          chat_template_kwargs: { enable_thinking: false },
-        }),
+    const url = "https://integrate.api.nvidia.com/v1/chat/completions";
+    const options: RequestInit = {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(30000),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + key,
       },
-    );
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "user", content }],
+        temperature: 0.4,
+        max_tokens,
+        stream: false,
+        chat_template_kwargs: { enable_thinking: false },
+      }),
+    };
+    let response = await fetch(url, options);
+    // One retry for transient service failures, within the same 30-second deadline.
+    if (response.status === 503) {
+      const delay = Number(response.headers.get("Retry-After") ?? "2");
+      if (Number.isFinite(delay) && delay >= 0 && delay <= 5) {
+        await response.body?.cancel();
+        await wait(delay * 1000, undefined, { signal: options.signal! });
+        response = await fetch(url, options);
+      }
+    }
     if (!response.ok) {
       if (response.status === 429)
         throw new Invalid("NVIDIA is busy. Retry later.");
