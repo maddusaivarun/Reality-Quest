@@ -11,6 +11,7 @@ RUN mkdir /data && chown node:node /data
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY server ./server
+COPY public/prize.png ./public/prize.png
 COPY package.json shared.ts ./
 USER node
 EXPOSE 3000

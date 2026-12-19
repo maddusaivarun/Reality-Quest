@@ -2,7 +2,7 @@
 import os, tempfile, subprocess, time
 from playwright.sync_api import sync_playwright
 with tempfile.TemporaryDirectory() as d, sync_playwright() as w:
- env=dict(os.environ,DB_PATH=d+'/test.db',PORT='3891',NODE_ENV='test',APP_ORIGIN='',HOST='127.0.0.1')
+ env=dict(os.environ,NVIDIA_API_KEY='',DB_PATH=d+'/test.db',PORT='3891',NODE_ENV='test',APP_ORIGIN='',HOST='127.0.0.1')
  server=subprocess.Popen(['node','server/index.ts'],env=env)
  try:
   time.sleep(1)
@@ -66,6 +66,18 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as w:
   for p in [a,m]:
    p.get_by_text('Mission complete',exact=True).wait_for()
    fits(p)
+  for p in [a,m]:
+   nav(p,'Missions')
+   click(p,'Practice room')
+   for track in ['Job interview','Investor pitch','Truth Hunter lab']:
+    click(p,track)
+    for turn in range(3):
+     p.locator('.mission-stage button[aria-pressed]').first.click()
+     p.locator('.mission-stage [aria-live] p').first.wait_for()
+     fits(p)
+     if turn<2:click(p,'Next challenge')
+    p.get_by_text('Practice complete',exact=True).wait_for()
+    click(p,'Return to practice room')
   subprocess.run(['node','server/admin.ts','firstuser'],env=env,check=True)
   a.reload()
   nav(a,'Staff')

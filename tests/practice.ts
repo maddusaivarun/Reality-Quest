@@ -1,0 +1,74 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+process.env.DB_PATH = ":memory:";
+const { practice } = await import("../server/practice.ts");
+test("All nine scenes play without a key, with adaptive follow-ups", async () => {
+  process.env.NVIDIA_API_KEY = "";
+  for (const kind of ["interview", "investor", "evidence"])
+    for (let round = 0; round < 3; round++) {
+      const get = (answer?: number) =>
+        practice({ kind, round, answer }, "College", "Designer");
+      assert.equal((await get()).options.length, 2);
+      const a = await get(0),
+        b = await get(1);
+      assert("level" in a && "level" in b && a.level !== b.level);
+    }
+});
+test("Only simulation artwork is sent. Invalid output and network failures fall back safely", async (t) => {
+  process.env.NVIDIA_API_KEY = "test-fixture";
+  const input = {
+    kind: "evidence",
+    round: 1,
+    answer: 1,
+    handle: "sensitiveValue",
+    url: "https://private.invalid",
+  };
+  const ask = () => practice(input, "School", "Designer");
+  const provider = t.mock.method(
+    globalThis,
+    "fetch",
+    async (_url: string, opts: RequestInit) =>
+      Response.json({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                reply: "The stamp says 2022. Who issued the poster?",
+                level: "stretch",
+              }),
+            },
+          },
+        ],
+      }),
+  );
+  const result = await ask();
+  assert("source" in result && result.source === "NVIDIA Nemotron");
+  const body = String(provider.mock.calls[0].arguments[1].body);
+  assert(
+    body.includes("data:image/png;base64,") &&
+      !body.includes(input.handle) &&
+      !body.includes(input.url),
+  );
+  provider.mock.mockImplementation(async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            content: '{"level":"support","reply":"https://unsafe.invalid"}',
+          },
+        },
+      ],
+    }),
+  );
+  const bad = await ask();
+  assert("source" in bad && bad.source.includes("unavailable") && !bad.reply);
+  provider.mock.mockImplementation(async () => {
+    throw Error("network");
+  });
+  const offline = await ask();
+  assert(
+    "source" in offline &&
+      offline.feedback &&
+      offline.source.includes("unavailable"),
+  );
+});

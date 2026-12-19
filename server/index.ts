@@ -1,3 +1,4 @@
+import { practice } from "./practice.ts";
 import { generateDraft } from "./nvidia.ts";
 import express from "express";
 import helmet from "helmet";
@@ -58,6 +59,7 @@ const limit = (n: number) =>
     message: { error: "Take a short break and retry in a minute." },
   });
 app.use("/api/draft", limit(5));
+app.use("/api/practice", limit(60));
 app.use("/api", limit(1200), express.json({ limit: "32kb" }));
 app.use(["/api/login", "/api/register"], limit(30));
 const id = z.int().positive(),
@@ -299,6 +301,11 @@ app.post("/api/:action", async (req, res) => {
   }
   if (!uid) {
     res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  if (a === "practice") {
+    const p = player(uid);
+    res.json(await practice(b, p.mode, p.career));
     return;
   }
   if (a === "draft") {

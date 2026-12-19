@@ -1,11 +1,5 @@
 import { useState, useEffect, lazy, Suspense } from "react";
-import {
-  ArrowRight,
-  Lock,
-  Users,
-  Clock,
-  CheckCircle,
-} from "lucide-react";
+import { ArrowRight, Lock, Users, Clock, CheckCircle } from "lucide-react";
 import { zones, reasons, modes, fields, careers, type Choice } from "../shared";
 import { api, cash, values, type Actions } from "./api";
 const Map = lazy(() => import("./Map"));
@@ -56,6 +50,11 @@ export function Catalog({
         {s.p ? s.p.mode + " recommendations first" : "Explore the world"}
       </small>
       <h2>{zone || "Missions"}</h2>
+      {s.p && (
+        <button className="primary" onClick={() => go("practice")}>
+          Practice room <ArrowRight />
+        </button>
+      )}
       {zone === zones[1] && s.p && (
         <label>
           Your career

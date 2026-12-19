@@ -7,7 +7,9 @@ export async function api<T = State>(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(a === "draft" ? 35000 : 12000),
+    signal: AbortSignal.timeout(
+      a === "draft" || a === "practice" ? 35000 : 12000,
+    ),
   });
   const data = await r.json();
   if (r.status === 401) window.dispatchEvent(new Event("rq:signout"));

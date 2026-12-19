@@ -1,3 +1,4 @@
+import Practice from "./Practice";
 import { useEffect, useState, lazy, Suspense, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -136,6 +137,8 @@ function App() {
       return <Auth key={page} login={page === "login"} {...a} />;
     }
     switch (page) {
+      case "practice":
+        return <Practice {...a} />;
       case "welcome":
         return <Welcome {...a} />;
       case "profile":

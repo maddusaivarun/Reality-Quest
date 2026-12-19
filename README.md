@@ -63,7 +63,7 @@ To use a local configuration file, copy .env.example to .env and start with `nod
 
 ## Verification and limits
 
-Run npm test for eleven Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
+Run npm test for thirteen Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
 
 The local production build, HTTP tests and Chromium flows at 390 and 1360 pixels passed during development. The Docker host, Windows launcher, physical phones and large concurrent events have not been verified. Vite reports the optional 3D chunk over 500 kB before compression. The app uses a single SQLite writer and periodic polling. It is intended for a supervised pilot. Before broad school deployment, add account recovery, retention and deletion controls, independent accessibility and safety review, load testing and monitoring. For horizontal scaling migrate to PostgreSQL, shared rate limits and push updates. Extend the short two-round missions with deeper career and venture-specific branches.
 
@@ -72,3 +72,13 @@ The local production build, HTTP tests and Chromium flows at 390 and 1360 pixels
 For development, configure NVIDIA_API_KEY on the server or in an ignored .env file. On Windows the launcher loads .env. For a manual start use node --env-file-if-exists=.env server/index.ts after building. Use only a fresh private key. Never paste keys into the editor or commit them.
 
 Open Staff → Mission studio → Draft a mission with NVIDIA. Only the selected district, difficulty and skill are sent with a fixed prompt to NVIDIA Nemotron 3.5 Super VL. The server accepts validated prose only and supplies the game mechanics. Review for age suitability, accuracy and consistency before saving, then publish separately. Generating does not change the database. On provider errors use the manual editor. The hosted endpoint is intended for development. Confirm production licensing before enabling it on a public service.
+
+## Practice Room and connection checks
+
+In Missions → Practice room, choose Job interview, Investor pitch or Truth Hunter lab. Each session has three rounds of preset answers. The starting challenge follows the player's mode. Later rounds use prior feedback to select the next available challenge. The roleplay and feedback work without a provider. No XP or money is at stake.
+
+If NVIDIA_API_KEY is configured, the server can request a short in-character follow-up and the next difficulty. It sends the preset role, mode, career where relevant, scripted question and selected response, and the bundled fictional poster for visual analysis. No player names, uploaded photos, private notes or real startup details are sent. Text and image generation are separate from score calculation. Built-in feedback remains available on errors. These are scripted exercises with optional generated dialogue, not open-ended chats or assessments of ability.
+
+On Windows, run Start-NVIDIA.cmd with Node 24.14+ installed. A hidden PowerShell prompt accepts a fresh key for the current process only. A test draft consumes one provider request and is discarded. Open http://127.0.0.1:3000 after the check passes. Close the server to end the session. Start-Windows.cmd remains available without this test.
+
+On a server use a private environment variable and run npm run check:nvidia to verify an actual draft before starting the application. The check can consume quota. Do not set the key in client-side variables or repository files. Keep external services disabled until usage rights and student safety controls are approved. The existing GitHub Actions workflow uses no NVIDIA credentials and performs no deployment.

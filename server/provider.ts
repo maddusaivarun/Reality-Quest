@@ -1,0 +1,75 @@
+import { check, Invalid } from "./db.ts";
+export const model = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+export const configured = () => Boolean(process.env.NVIDIA_API_KEY?.trim());
+let pending = 0;
+export async function complete(
+  prompt: string,
+  image?: string,
+  max_tokens = 1400,
+) {
+  const key = process.env.NVIDIA_API_KEY?.trim();
+  check(key, "NVIDIA is not configured.");
+  check(pending < 4, "NVIDIA is busy. Retry later.");
+  pending++;
+  try {
+    const content = image
+      ? [
+          { type: "text", text: prompt },
+          {
+            type: "image_url",
+            image_url: { url: "data:image/png;base64," + image },
+          },
+        ]
+      : prompt;
+    const response = await fetch(
+      "https://integrate.api.nvidia.com/v1/chat/completions",
+      {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(30000),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + key,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: "user", content }],
+          temperature: 0.4,
+          max_tokens,
+          stream: false,
+          chat_template_kwargs: { enable_thinking: false },
+        }),
+      },
+    );
+    if (!response.ok) {
+      if (response.status === 429)
+        throw new Invalid("NVIDIA is busy. Retry later.");
+      if ([401, 403].includes(response.status))
+        throw new Invalid(
+          "NVIDIA denied access. Check the server key and permissions.",
+        );
+      throw new Invalid(
+        "NVIDIA could not serve this model. Check model availability.",
+      );
+    }
+    const body = (await response.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    const raw = body.choices?.[0]?.message?.content;
+    check(
+      typeof raw === "string" && raw.length <= 12000 && raw.trim(),
+      "NVIDIA returned an empty or invalid response.",
+    );
+    return raw
+      .trim()
+      .replace(/^\x60{3}(?:json)?\s*/i, "")
+      .replace(/\x60{3}$/, "");
+  } catch (e) {
+    if (e instanceof Invalid) throw e;
+    throw new Invalid(
+      "NVIDIA could not be reached. Check connectivity and retry.",
+    );
+  } finally {
+    pending--;
+  }
+}
