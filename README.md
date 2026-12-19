@@ -63,6 +63,12 @@ To use a local configuration file, copy .env.example to .env and start with `nod
 
 ## Verification and limits
 
-Run npm test for ten Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
+Run npm test for eleven Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
 
 The local production build, HTTP tests and Chromium flows at 390 and 1360 pixels passed during development. The Docker host, Windows launcher, physical phones and large concurrent events have not been verified. Vite reports the optional 3D chunk over 500 kB before compression. The app uses a single SQLite writer and periodic polling. It is intended for a supervised pilot. Before broad school deployment, add account recovery, retention and deletion controls, independent accessibility and safety review, load testing and monitoring. For horizontal scaling migrate to PostgreSQL, shared rate limits and push updates. Extend the short two-round missions with deeper career and venture-specific branches.
+
+## Optional NVIDIA drafting for administrators
+
+For development, configure NVIDIA_API_KEY on the server or in an ignored .env file. On Windows the launcher loads .env. For a manual start use node --env-file-if-exists=.env server/index.ts after building. Use only a fresh private key. Never paste keys into the editor or commit them.
+
+Open Staff → Mission studio → Draft a mission with NVIDIA. Only the selected district, difficulty and skill are sent with a fixed prompt to NVIDIA Nemotron 3.5 Super VL. The server accepts validated prose only and supplies the game mechanics. Review for age suitability, accuracy and consistency before saving, then publish separately. Generating does not change the database. On provider errors use the manual editor. The hosted endpoint is intended for development. Confirm production licensing before enabling it on a public service.

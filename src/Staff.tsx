@@ -1,6 +1,13 @@
 import { useState, useEffect } from "react";
 import { api, values, type Actions } from "./api";
-import { modes, roles, type Mission, type EventSpec } from "../shared";
+import {
+  zones,
+  skills,
+  modes,
+  roles,
+  type Mission,
+  type EventSpec,
+} from "../shared";
 type Panel = {
   events: (EventSpec & {
     code: string;
@@ -13,6 +20,7 @@ type Panel = {
       last: number;
     }[];
   })[];
+  drafting?: boolean;
   stats?: { runs: number; finished: number };
   users: { id: number; handle: string; role: string; disabled: number }[];
   reports: { id: number; detail: string; uid: number }[];
@@ -20,6 +28,7 @@ type Panel = {
   qr: { mid: number; code: string }[];
 };
 export default function Staff({ s, fail, send }: Actions) {
+  const [generating, setGenerating] = useState(false);
   const [data, set] = useState<Panel>(),
     [draft, edit] = useState(""),
     [id, pick] = useState(0),
@@ -207,6 +216,85 @@ export default function Staff({ s, fail, send }: Actions) {
             )}
           </details>
           <h3>Mission studio</h3>
+          {data.drafting ? (
+            <details>
+              <summary>Draft a mission with NVIDIA</summary>
+              <form
+                className="panel"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (generating) return;
+                  const input = values(e.currentTarget);
+                  setGenerating(true);
+                  try {
+                    const result = await api<Mission>("draft", input);
+                    if (
+                      draft &&
+                      !confirm("Replace the current unsaved editor text?")
+                    )
+                      return;
+                    pick(0);
+                    edit(JSON.stringify(result, null, 2));
+                    say(
+                      "Draft ready for review. Check the choices and costs before saving.",
+                    );
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector<HTMLTextAreaElement>("textarea[rows]")
+                        ?.focus(),
+                    );
+                  } catch (e) {
+                    fail(e);
+                  } finally {
+                    setGenerating(false);
+                  }
+                }}
+              >
+                <p>
+                  Only these three selections go to NVIDIA. Review the draft
+                  before saving it as an unpublished mission.
+                </p>
+                <label>
+                  District
+                  <select name="zone">
+                    {zones.map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Level
+                  <select name="difficulty">
+                    {modes.map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Skill
+                  <select name="category">
+                    {skills
+                      .filter((x) => s.categories.includes(x))
+                      .map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                  </select>
+                </label>
+                <button
+                  disabled={
+                    generating || !skills.some((x) => s.categories.includes(x))
+                  }
+                >
+                  {generating ? "Drafting…" : "Generate draft"}
+                </button>
+              </form>
+            </details>
+          ) : (
+            <p>
+              Manual editor active. Optional NVIDIA drafting requires
+              NVIDIA_API_KEY on the server.
+            </p>
+          )}
           <button
             onClick={() => {
               pick(0);

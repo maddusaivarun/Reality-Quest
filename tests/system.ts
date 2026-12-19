@@ -13,6 +13,7 @@ const env = {
   PORT: "3785",
   HOST: "127.0.0.1",
   NODE_ENV: "test",
+  NVIDIA_API_KEY: "",
   APP_ORIGIN: "",
   DB_PATH: join(dir, "game.sqlite"),
 };
@@ -67,10 +68,20 @@ test("persistent HTTP journeys", async (t) => {
   try {
     await t.test("auth, role escalation and locked missions", async () => {
       await a("panel", {}, true);
+      await a(
+        "draft",
+        { zone: "Campus", difficulty: "School", category: "Teamwork" },
+        true,
+      );
       await a("register", { password: "bad" }, true);
       assert.equal((await a("register")).p.role, "Student");
       await a("register", {}, true);
       await a("panel", {}, true);
+      await a(
+        "draft",
+        { zone: "Campus", difficulty: "School", category: "Teamwork" },
+        true,
+      );
       await a("start", { id: 2 }, true);
       await b("register");
       await c("register");

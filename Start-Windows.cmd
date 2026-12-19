@@ -6,6 +6,6 @@ if errorlevel 1 goto failed
 call npm run build
 if errorlevel 1 goto failed
 start "" /b cmd /c "timeout /t 3 >nul & start http://127.0.0.1:3000"
-call npm start
+node --env-file-if-exists=.env server/index.ts
 :failed
 pause

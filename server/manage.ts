@@ -13,7 +13,7 @@ const choice = z.object({
   hours: id.max(72),
   skill: z.enum(skills),
 });
-const mission = z.object({
+export const mission = z.object({
   title: word,
   zone: z.enum(zones),
   category: word,
@@ -119,6 +119,7 @@ export function manage(
               (x) => ({ ...x, data: JSON.parse(x.data) }),
             ),
             qr: all("select * from qr"),
+            drafting: Boolean(process.env.NVIDIA_API_KEY?.trim()),
             stats: one(
               "select count(*) runs,count(nullif(ended,0)) finished from runs",
             ),

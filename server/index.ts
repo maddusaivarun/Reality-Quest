@@ -1,3 +1,4 @@
+import { generateDraft } from "./nvidia.ts";
 import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -56,6 +57,7 @@ const limit = (n: number) =>
     limit: n,
     message: { error: "Take a short break and retry in a minute." },
   });
+app.use("/api/draft", limit(5));
 app.use("/api", limit(1200), express.json({ limit: "32kb" }));
 app.use(["/api/login", "/api/register"], limit(30));
 const id = z.int().positive(),
@@ -297,6 +299,11 @@ app.post("/api/:action", async (req, res) => {
   }
   if (!uid) {
     res.status(401).json({ error: "Sign in to continue." });
+    return;
+  }
+  if (a === "draft") {
+    check(player(uid)?.role === "Admin", "Admin access required.");
+    res.json(await generateDraft(b));
     return;
   }
   if (a === "image") {
