@@ -1,13 +1,12 @@
 import {
   ArrowRight,
   Compass,
-  MapPin,
   GraduationCap,
   Rocket,
   Landmark,
   Users,
   CalendarDays,
-  Sparkles,
+  Search,
   ChevronRight,
 } from "lucide-react";
 
@@ -100,7 +99,7 @@ export function Landing({ s, go }: Actions) {
         </div>
       </section>
       <section>
-        <h2>Beyond solo play</h2>
+        <h2>More ways to play</h2>
         <div className="cards">
           {[
             [
@@ -109,9 +108,9 @@ export function Landing({ s, go }: Actions) {
               "Piece together private clues and vote with your crew.",
             ],
             [
-              Sparkles,
-              "Meet NOVA",
-              "Ask for a hint, weigh risks and reflect on your choices.",
+              Search,
+              "Truth Hunter",
+              "Inspect suspicious messages and compare the evidence before you act.",
             ],
             [
               CalendarDays,
@@ -122,7 +121,7 @@ export function Landing({ s, go }: Actions) {
             <button
               key={title}
               className="card"
-              onClick={() => go(i === 1 ? "preview1" : "register")}
+              onClick={() => go(i === 1 ? "preview3" : "register")}
             >
               <Icon />
               <strong>{title}</strong>

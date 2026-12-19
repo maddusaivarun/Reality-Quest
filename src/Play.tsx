@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Lock,
   Users,
-  Sparkles,
   Clock,
   CheckCircle,
 } from "lucide-react";
@@ -158,10 +157,6 @@ export function Preview({ s, go, page, fail }: Actions & { page: string }) {
         </button>
       ))}
       {pick && <Effects c={pick} />}
-      <aside>
-        <b>✦ NOVA · Built-in guide</b>
-        <p>What could go wrong later if you spend your time now?</p>
-      </aside>
       <button className="primary" onClick={() => go("register")}>
         Start your journey <ArrowRight />
       </button>
@@ -187,43 +182,6 @@ function Effects({ c }: { c: Choice }) {
     </div>
   );
 }
-function Nova({ fail }: Actions) {
-  const [reply, set] = useState({
-    text: "I’ll help you think through the trade-offs. What would you like to explore?",
-    source: "Built-in guide",
-  });
-  const [busy, wait] = useState(false);
-  return (
-    <aside>
-      <small>
-        <Sparkles /> NOVA · {reply.source}
-      </small>
-      <p aria-live="polite">
-        {busy ? "Considering the situation…" : reply.text}
-      </p>
-      <div className="row">
-        {["Hint", "Explain", "Analyze", "Reflect"].map((mode) => (
-          <button
-            disabled={busy}
-            key={mode}
-            onClick={async () => {
-              wait(true);
-              try {
-                set(await api<typeof reply>("nova", { mode }));
-              } catch (e) {
-                fail(e);
-              } finally {
-                wait(false);
-              }
-            }}
-          >
-            {mode}
-          </button>
-        ))}
-      </div>
-    </aside>
-  );
-}
 export function Play(props: Actions) {
   const { s, send, go } = props,
     r = s.run;
@@ -232,7 +190,7 @@ export function Play(props: Actions) {
   const choice = (index: number) =>
     send("choose", { index, id: r.id, step: r.step });
   return (
-    <div className="split">
+    <div className="mission-stage">
       <article className="panel">
         <div className="between">
           <small>
@@ -348,7 +306,6 @@ export function Play(props: Actions) {
           </>
         )}
       </article>
-      <Nova key={r.step} {...props} />
     </div>
   );
 }

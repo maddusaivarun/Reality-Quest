@@ -15,7 +15,6 @@ const env = {
   NODE_ENV: "test",
   APP_ORIGIN: "",
   DB_PATH: join(dir, "game.sqlite"),
-  GEMINI_API_KEY: "",
 };
 const boot = async () => {
   const p = spawn(process.execPath, ["server/index.ts"], {
@@ -81,14 +80,9 @@ test("persistent HTTP journeys", async (t) => {
       await a("login");
     });
     await t.test(
-      "decision, duplicate prevention, NOVA, restart and reflection",
+      "decision, duplicate prevention, restart and reflection",
       async () => {
         rid = (await a("start", { id: 1 })).run.id;
-        assert.equal(
-          (await a("nova", { mode: "Analyze" })).source,
-          "Built-in guide",
-        );
-        await a("nova", { mode: "invalid" }, true);
         await a("choose", { id: rid, step: 0, index: 9 }, true);
         await a("choose", { id: rid, step: 0, index: 0 });
         await a("choose", { id: rid, step: 0, index: 0 }, true);

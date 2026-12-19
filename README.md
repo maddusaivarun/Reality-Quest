@@ -33,7 +33,7 @@ See server/schema.sql. Players own sessions, skills, badges, reflections, inbox 
 
 The client uses one root URL with in-app navigation for Home, Register, Login, World, districts, Missions, Play, Startup, Multiplayer, Events, Rankings, Profile, Notifications and Staff. Reload restores the active run. Campus links use /?campus=CODE.
 
-All API actions use POST /api/ followed by an action name with JSON. Public actions include state, preview, register, login and logout. Player actions include start, choose, reflect, dismiss, nova, profile, startup, create, join, leave, pool, enroll, board, scan, report and clear. Staff use panel and createEvent. Admin actions include save, delete, publish, category, removeCategory, role, disable, qr, image and resolve.
+All API actions use POST /api/ followed by an action name with JSON. Public actions include state, preview, register, login and logout. Player actions include start, choose, reflect, dismiss, profile, startup, create, join, leave, pool, enroll, board, scan, report and clear. Staff use panel and createEvent. Admin actions include save, delete, publish, category, removeCategory, role, disable, qr, image and resolve.
 
 ## Deploy on a single host
 
@@ -56,15 +56,13 @@ To restore, stop the server, preserve the entire old database directory includin
 | HOST, PORT | default 127.0.0.1 and 3000, Docker binds 0.0.0.0 |
 | DB_PATH | defaults to quest.sqlite, Docker uses /data/quest.sqlite |
 | TRUST_PROXY | optional single trusted proxy setting |
-| GEMINI_API_KEY | optional secret on the server only |
-| GEMINI_MODEL | optional model override, default gemini-2.5-flash |
 
-NOVA supports Hint, Explain, Analyze and Reflect. Without a key, on provider failure or after a 6.5 second timeout it identifies itself as Built-in guide. Gemini receives the level, coaching mode, mission title, options, latest consequence and remaining hours. Keep personal data out of authored missions. Reflections, credentials and player nicknames are excluded from the request. Output renders as text with no tool access. Review institutional consent and provider rules before enabling external processing for minors.
+All missions, choices, scoring and reflections run without external AI services. No model API key is required.
 
 To use a local configuration file, copy .env.example to .env and start with `node --env-file=.env server/index.ts` after building. The normal npm start command reads the process environment. Never commit real secrets.
 
 ## Verification and limits
 
-Run npm test for eleven Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
+Run npm test for ten Node checks, including seed validation, auth, persistence through restart, permission boundaries, QR codes, events and crew play. For browser testing install Python Playwright and Chromium, then run python tests/browser.py with CHROMIUM set to the browser executable. Tests create disposable databases.
 
-The local production build, HTTP tests and Chromium flows at 390 and 1360 pixels passed during development. The live Gemini service, Docker host, Windows launcher, physical phones and large concurrent events have not been verified. Vite reports the optional 3D chunk over 500 kB before compression. The app uses a single SQLite writer and periodic polling. It is intended for a supervised pilot. Before broad school deployment, add account recovery, retention and deletion controls, independent accessibility and safety review, load testing and monitoring. For horizontal scaling migrate to PostgreSQL, shared rate limits and push updates. Extend the short two-round missions with deeper career and venture-specific branches.
+The local production build, HTTP tests and Chromium flows at 390 and 1360 pixels passed during development. The Docker host, Windows launcher, physical phones and large concurrent events have not been verified. Vite reports the optional 3D chunk over 500 kB before compression. The app uses a single SQLite writer and periodic polling. It is intended for a supervised pilot. Before broad school deployment, add account recovery, retention and deletion controls, independent accessibility and safety review, load testing and monitoring. For horizontal scaling migrate to PostgreSQL, shared rate limits and push updates. Extend the short two-round missions with deeper career and venture-specific branches.

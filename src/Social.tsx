@@ -91,11 +91,10 @@ export function Welcome({ s, play }: Actions) {
   return (
     <article className="panel narrow">
       <small>
-        <Sparkles /> NOVA · Field guide
+        <Sparkles /> Your first mission
       </small>
       <h2>Welcome, {s.p?.handle}!</h2>
       <p>
-        I’m NOVA. I’ll help you spot trade-offs without picking a path for you.
         Your time, wallet and reputation change with each decision. Even a small
         favor can open a door later.
       </p>

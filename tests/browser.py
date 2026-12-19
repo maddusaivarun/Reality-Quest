@@ -2,7 +2,7 @@
 import os, tempfile, subprocess, time
 from playwright.sync_api import sync_playwright
 with tempfile.TemporaryDirectory() as d, sync_playwright() as w:
- env=dict(os.environ,DB_PATH=d+'/test.db',PORT='3891',GEMINI_API_KEY='',NODE_ENV='test',APP_ORIGIN='',HOST='127.0.0.1')
+ env=dict(os.environ,DB_PATH=d+'/test.db',PORT='3891',NODE_ENV='test',APP_ORIGIN='',HOST='127.0.0.1')
  server=subprocess.Popen(['node','server/index.ts'],env=env)
  try:
   time.sleep(1)
@@ -27,8 +27,8 @@ with tempfile.TemporaryDirectory() as d, sync_playwright() as w:
    p.locator('[name=password]').fill('example-testing')
    click(p,'Create account')
    click(p,'Mission 01 · The festival favor')
-   click(p,'Hint')
-   p.get_by_text('simulated hours',exact=False).first.wait_for()
+   p.locator('.choice').first.wait_for()
+   fits(p)
    p.locator('.choice').first.click()
    p.get_by_text('Carry the boxes yourself',exact=False).first.wait_for()
    p.reload()

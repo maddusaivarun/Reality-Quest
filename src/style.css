@@ -877,3 +877,4 @@ button[aria-pressed="true"] {
     color: var(--accent);
   }
 }
+.mission-stage {max-width: 820px; margin-inline: auto;}

@@ -20,7 +20,6 @@ import {
 } from "./db.ts";
 import { state, recent, start, decide } from "./game.ts";
 import { manage, enroll, board } from "./manage.ts";
-import { guide } from "./nova.ts";
 import { modes, reasons, careers } from "../shared.ts";
 const app = express(),
   origin = process.env.APP_ORIGIN?.replace(/\/$/, ""),
@@ -59,7 +58,6 @@ const limit = (n: number) =>
   });
 app.use("/api", limit(1200), express.json({ limit: "32kb" }));
 app.use(["/api/login", "/api/register"], limit(30));
-app.use("/api/nova", limit(40));
 const id = z.int().positive(),
   short = z.string().trim().min(1).max(80),
   key = z.string().regex(/^[a-f0-9]{16}$/);
@@ -299,10 +297,6 @@ app.post("/api/:action", async (req, res) => {
   }
   if (!uid) {
     res.status(401).json({ error: "Sign in to continue." });
-    return;
-  }
-  if (a === "nova") {
-    res.json(await guide(uid, short.parse(b.mode)));
     return;
   }
   if (a === "image") {
