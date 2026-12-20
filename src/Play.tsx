@@ -1,3 +1,4 @@
+import { Recovery } from "./Recovery";
 import {
   alliance,
   gate,
@@ -21,7 +22,14 @@ import {
   type Choice,
 } from "../shared";
 import { api, cash, values, type Actions } from "./api";
-const Map = lazy(() => import("./Map"));
+function MapFallback() {
+  return (
+    <p role="status">
+      3D view unavailable. Choose any district below to keep playing.
+    </p>
+  );
+}
+const Map = lazy(() => import("./Map").catch(() => ({ default: MapFallback })));
 export function World({ s, go }: Actions) {
   return (
     <>
@@ -29,10 +37,11 @@ export function World({ s, go }: Actions) {
         <h2>World map</h2>
         <button onClick={() => go("missions")}>Mission list</button>
       </div>
-      <p>Choose a district to explore. Drag the 3D map to rotate.</p>
-      <Suspense fallback={<div className="loading" />}>
-        <Map select={(i) => go("zone" + i)} />
-      </Suspense>
+      <Recovery fallback={<MapFallback />}>
+        <Suspense fallback={<div className="loading" />}>
+          <Map select={(i) => go("zone" + i)} />
+        </Suspense>
+      </Recovery>
       <div className="row">
         {zones.map((z, i) => (
           <button key={z} onClick={() => go("zone" + i)}>

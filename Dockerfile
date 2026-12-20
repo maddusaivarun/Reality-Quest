@@ -11,7 +11,7 @@ RUN mkdir /data && chown node:node /data
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY server ./server
-COPY src/campaign.ts src/stories.ts ./src/
+COPY src/campaign.ts src/stories.ts src/scenarios.ts ./src/
 COPY public/prize.png ./public/prize.png
 COPY package.json shared.ts ./
 USER node

@@ -1,48 +1,42 @@
+import { builtIn, type Role, type PracticeTurn } from "./scenarios";
 import { useState } from "react";
 import { BriefcaseBusiness, HandCoins, ScanSearch } from "lucide-react";
 import { api, type Actions } from "./api";
-type Turn = {
-  role: string;
-  question: string;
-  options: string[];
-  round: number;
-  enabled: boolean;
-  correct?: boolean;
-  feedback?: string;
-  level?: string;
-  source?: string;
-  reply?: string;
-};
 const tracks = [
   ["interview", "Job interview", BriefcaseBusiness],
   ["investor", "Investor pitch", HandCoins],
   ["evidence", "Truth Hunter lab", ScanSearch],
 ] as const;
 export default function Practice({ s, go, fail }: Actions) {
-  const [turn, set] = useState<Turn>(),
-    [track, select] = useState(""),
+  const [turn, set] = useState<PracticeTurn>(),
+    [track, select] = useState<Role>("interview"),
     [busy, wait] = useState(false),
     [rounds, record] = useState<number[]>([]),
     [pick, choose] = useState<number>();
-  async function load(kind: string, round: number, answer?: number) {
+  async function load(kind: Role, round: number, answer?: number) {
     wait(true);
+    let result: PracticeTurn;
     try {
-      const result = await api<Turn>("practice", {
+      result = await api<PracticeTurn>("practice", {
         kind,
         round,
         answer,
         mode: s.p?.mode,
         career: s.p?.career,
       });
-      set(result);
-      select(kind);
-      choose(answer);
-      if (answer === undefined) record((old) => [...old, round]);
     } catch (e) {
-      fail(e);
+      if (s.p?.id !== 0) {
+        fail(e);
+        return;
+      }
+      result = builtIn(kind, round, answer);
     } finally {
       wait(false);
     }
+    set(result);
+    select(kind);
+    choose(answer);
+    if (answer === undefined) record((old) => [...old, round]);
   }
   if (!turn)
     return (

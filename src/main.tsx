@@ -1,3 +1,4 @@
+import { Recovery } from "./Recovery";
 import { level } from "./campaign";
 import { resume, solo, slot } from "./solo";
 import { guest } from "./catalog";
@@ -40,6 +41,7 @@ function App() {
         return false;
       }
     }),
+    [dismissedOffline, dismissOffline] = useState(false),
     [offline, status] = useState(!navigator.onLine);
   const pending = useRef(false),
     version = useRef(0);
@@ -109,7 +111,10 @@ function App() {
       go("login");
     };
     window.addEventListener("rq:signout", expired);
-    const update = () => status(!navigator.onLine);
+    const update = () => {
+      dismissOffline(false);
+      status(!navigator.onLine);
+    };
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
     return () => {
@@ -319,14 +324,17 @@ function App() {
           </div>
         </div>
       </header>
-      {(offline || err) && (
+      {((offline && !dismissedOffline) || err) && (
         <div role="alert">
-          {offline
-            ? local
-              ? "Offline · solo progress stays on this device"
-              : "Offline · reconnect to save decisions"
-            : err}
-          <button onClick={() => error("")}>Dismiss</button>
+          {err ||
+            (offline
+              ? local
+                ? "Offline · solo progress stays on this device"
+                : "Offline · reconnect to save decisions"
+              : "")}
+          <button onClick={() => (err ? error("") : dismissOffline(true))}>
+            Dismiss
+          </button>
         </div>
       )}
       <main tabIndex={-1} key={page}>
@@ -365,4 +373,8 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <Recovery>
+    <App />
+  </Recovery>,
+);

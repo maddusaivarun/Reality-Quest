@@ -1,3 +1,4 @@
+import {configured} from "./provider.ts";
 import { z } from "zod";
 import { one, all, write, check, team, code } from "./db.ts";
 import { modes, skills, roles, zones, type EventSpec } from "../shared.ts";
@@ -120,7 +121,7 @@ export async function manage(
               await all("select * from missions where not deleted")
             ).map((x) => ({ ...x, data: JSON.parse(x.data) })),
             qr: await all("select * from qr"),
-            drafting: Boolean(process.env.NVIDIA_API_KEY?.trim()),
+            drafting: configured(),
             stats: await one(
               "select count(*) runs,count(nullif(ended,0)) finished from runs",
             ),

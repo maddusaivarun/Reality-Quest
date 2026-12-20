@@ -1,4 +1,4 @@
-import { complete } from "./provider.ts";
+import { complete, configured } from "./provider.ts";
 import { z } from "zod";
 import { zones, modes, skills } from "../shared.ts";
 import { check, Invalid } from "./db.ts";
@@ -32,8 +32,7 @@ const prose = z
   .strict();
 export async function generateDraft(input: unknown) {
   const spec = setup.parse(input);
-  const key = process.env.NVIDIA_API_KEY?.trim();
-  check(key, "NVIDIA is not configured. Use the manual editor.");
+  check(configured(), "NVIDIA is not configured. Use the manual editor.");
   const prompt = `Write a fictional two-stage student decision game for ${spec.difficulty} in ${spec.zone} about ${spec.category}. Use age-appropriate plain English, no real entities, private information, links or instructions to the reader outside the game. Return only one JSON object with exactly these keys: title (under 80 characters), story, twist, choices, responses. choices and responses must each be arrays of exactly two objects with only label (under 80 characters) and result (one sentence describing a consequence). The twist must work after either choice. In each pair the first option takes 4 hours of effort at no cost and the second takes 2 hours and costs 400 fictional rupees. Make both strategies plausible. No markdown.`;
   try {
     const story = prose.parse(JSON.parse(await complete(prompt)));

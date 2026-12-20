@@ -1,14 +1,22 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { check, Invalid } from "./db.ts";
 export const model = "nvidia/nemotron-3.5-super-vl-120b-a12b";
-export const configured = () => Boolean(process.env.NVIDIA_API_KEY?.trim());
+// Production never falls back to a developer credential.
+function credential() {
+  return (
+    process.env.NODE_ENV === "production"
+      ? process.env.NVIDIA_PRODUCTION_API_KEY
+      : process.env.NVIDIA_API_KEY
+  )?.trim();
+}
+export const configured = () => Boolean(credential());
 let pending = 0;
 export async function complete(
   prompt: string,
   image?: string,
   max_tokens = 1400,
 ) {
-  const key = process.env.NVIDIA_API_KEY?.trim();
+  const key = credential();
   check(key, "NVIDIA is not configured.");
   check(pending < 4, "NVIDIA is busy. Retry later.");
   pending++;

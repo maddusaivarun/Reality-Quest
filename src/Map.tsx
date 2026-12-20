@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { zones } from "../shared";
 const points = [
@@ -12,11 +12,15 @@ const points = [
   [-2, 3.7],
 ];
 export default function Map({ select }: { select: (i: number) => void }) {
+  const [available, setAvailable] = useState(true);
   const el = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = el.current!,
       canvas = document.createElement("canvas");
-    if (!canvas.getContext("webgl2")) return;
+    if (!canvas.getContext("webgl2")) {
+      setAvailable(false);
+      return;
+    }
     const renderer = new T.WebGLRenderer({
       canvas,
       alpha: true,
@@ -182,17 +186,28 @@ export default function Map({ select }: { select: (i: number) => void }) {
     };
   }, []);
   return (
-    <div className="map" ref={el}>
-      {zones.map((z, i) => (
-        <button
-          data-id={i + 1}
-          aria-label={z}
-          key={z}
-          onClick={() => select(i)}
-        >
-          {z}
-        </button>
-      ))}
-    </div>
+    <>
+      <p>
+        {available
+          ? "Choose a district to explore. Drag the 3D map to rotate."
+          : "3D view unavailable. Choose any district below to keep playing."}
+      </p>
+      <div
+        className="map"
+        ref={el}
+        style={available ? undefined : { display: "none" }}
+      >
+        {zones.map((z, i) => (
+          <button
+            data-id={i + 1}
+            aria-label={z}
+            key={z}
+            onClick={() => select(i)}
+          >
+            {z}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
