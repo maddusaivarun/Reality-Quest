@@ -10,6 +10,7 @@ test("Production uses local content without a separate production credential", a
   process.env.NODE_ENV = "production";
   process.env.NVIDIA_API_KEY = "development-fixture";
   delete process.env.NVIDIA_PRODUCTION_API_KEY;
+  delete process.env.NVIDIA_USE_PROJECT_KEY;
   const network = t.mock.method(globalThis, "fetch", async () => {
     throw Error("Unexpected external request");
   });
@@ -27,4 +28,20 @@ test("Production uses local content without a separate production credential", a
   assert.equal(network.mock.callCount(), 0);
   process.env.NVIDIA_PRODUCTION_API_KEY = "production-fixture";
   assert.equal(configured(), true);
+});
+
+test("Vercel project key requires production scope and explicit opt-in", () => {
+  process.env.NODE_ENV = "production";
+  process.env.NVIDIA_API_KEY = "project-fixture";
+  delete process.env.NVIDIA_PRODUCTION_API_KEY;
+  process.env.NVIDIA_USE_PROJECT_KEY = "true";
+  process.env.VERCEL_ENV = "preview";
+  assert.equal(configured(), false);
+  process.env.VERCEL_ENV = "production";
+  assert.equal(configured(), true);
+  process.env.NVIDIA_PRODUCTION_API_KEY = "";
+  assert.equal(configured(), false);
+  delete process.env.NVIDIA_PRODUCTION_API_KEY;
+  delete process.env.NVIDIA_USE_PROJECT_KEY;
+  assert.equal(configured(), false);
 });

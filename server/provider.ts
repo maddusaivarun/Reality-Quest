@@ -1,13 +1,17 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { check, Invalid } from "./db.ts";
 export const model = "nvidia/nemotron-3.5-super-vl-120b-a12b";
-// Production never falls back to a developer credential.
 function credential() {
-  return (
-    process.env.NODE_ENV === "production"
-      ? process.env.NVIDIA_PRODUCTION_API_KEY
-      : process.env.NVIDIA_API_KEY
-  )?.trim();
+  if (process.env.NODE_ENV !== "production")
+    return process.env.NVIDIA_API_KEY?.trim();
+  // A production-only secret may already exist under Vercel's standard name.
+  if (process.env.NVIDIA_PRODUCTION_API_KEY !== undefined)
+    return process.env.NVIDIA_PRODUCTION_API_KEY.trim();
+  if (
+    process.env.VERCEL_ENV === "production" &&
+    process.env.NVIDIA_USE_PROJECT_KEY === "true"
+  )
+    return process.env.NVIDIA_API_KEY?.trim();
 }
 export const configured = () => Boolean(credential());
 let pending = 0;
