@@ -19,6 +19,7 @@ export async function complete(
   prompt: string,
   image?: string,
   max_tokens = 1400,
+  textRetry?: () => string,
 ) {
   const key = credential();
   check(key, "NVIDIA is not configured.");
@@ -59,6 +60,11 @@ export async function complete(
       if (Number.isFinite(delay) && delay >= 0 && delay <= 5) {
         await response.body?.cancel();
         await wait(delay * 1000, undefined, { signal: options.signal! });
+        if (image && textRetry) {
+          const payload = JSON.parse(String(options.body));
+          payload.messages = [{ role: "user", content: textRetry() }];
+          options.body = JSON.stringify(payload);
+        }
         response = await fetch(url, options);
       }
     }

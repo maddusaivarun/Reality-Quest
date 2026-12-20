@@ -93,3 +93,26 @@ test("One retry on temporary service failure, then local fallback", async (t) =>
       !result.reply,
   );
 });
+
+test("Truth Hunter labels a successful text-only retry after image service outage", async (t) => {
+  process.env.NVIDIA_API_KEY = "local-fixture";
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: string, opts: RequestInit) => {
+    requests.push(String(opts.body));
+    if (requests.length === 1)
+      return new Response(null, { status: 503, headers: { "Retry-After": "0" } });
+    return Response.json({
+      choices: [{ message: { content: JSON.stringify({
+        reply: "How could you confirm the year with the school?", level: "standard",
+      }) } }],
+    });
+  });
+  const result = await practice(
+    { kind: "evidence", round: 1, answer: 1 }, "School", "Designer",
+  );
+  assert.equal(requests.length, 2);
+  assert.match(requests[0], /data:image/);
+  assert.doesNotMatch(requests[1], /image_url|data:image/);
+  assert.match(requests[1], /2022/);
+  assert.equal(result.source, "NVIDIA Nemotron · poster notes");
+});

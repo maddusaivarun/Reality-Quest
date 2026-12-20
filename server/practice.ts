@@ -28,17 +28,26 @@ export async function practice(body: unknown, mode: string, career: string) {
   const { role, question, options, feedback } = local;
   try {
     const job = kind === "interview" ? z.enum(careers).parse(career) : "";
-    const prompt = `Roleplay ${role} for a fictional ${modes.includes(mode) ? mode : "College"} learning exercise. ${job} ${kind === "evidence" ? "Inspect the supplied fictional poster and cite one visible detail. Do not reproduce contacts or request credentials." : ""} Question: ${question} Response: ${options[answer]} Verified assessment: ${feedback} Add one short age-appropriate follow-up in character that goes beyond that assessment. Do not ask for personal details or link anywhere. Return only JSON {"reply":"one sentence","level":"support"} where level is support, standard or stretch for the next challenge.`;
+    const imageTask = "Inspect the supplied fictional poster and cite one visible detail.";
+    const prompt = `Roleplay ${role} for a fictional ${modes.includes(mode) ? mode : "College"} learning exercise. ${job} ${kind === "evidence" ? `${imageTask} Do not reproduce contacts or request credentials.` : ""} Question: ${question} Response: ${options[answer]} Verified assessment: ${feedback} Add one short age-appropriate follow-up in character that goes beyond that assessment. Do not ask for personal details or link anywhere. Return only JSON {"reply":"one sentence","level":"support"} where level is support, standard or stretch for the next challenge.`;
     const image =
       kind === "evidence"
         ? readFileSync(
             new URL("../public/prize.png", import.meta.url),
           ).toString("base64")
         : undefined;
+    let source = "NVIDIA Nemotron";
+    const notes = () => {
+      source = "NVIDIA Nemotron · poster notes";
+      return prompt.replace(
+          imageTask,
+          "Use only these editor notes about a fictional poster. The headline says Campus Awards 2026, the seal says 2022 and the sender demands a login code within ten minutes to claim ₹50,000. Ask about verification without claiming to have seen the artwork.",
+      );
+    };
     const response = output.parse(
-      JSON.parse(await complete(prompt, image, 260)),
+      JSON.parse(await complete(prompt, image, 260, notes)),
     );
-    return { ...local, ...response, source: "NVIDIA Nemotron" };
+    return { ...local, ...response, source };
   } catch {
     return { ...local, source: "Built-in scenario · NVIDIA unavailable" };
   }
