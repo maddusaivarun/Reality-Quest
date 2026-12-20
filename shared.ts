@@ -142,3 +142,28 @@ export type State = {
   events: (EventSpec & { code: string; id: number })[];
   categories: string[];
 };
+
+export function missionHours(hours: number, mode?: string) {
+  return Math.max(
+    1,
+    hours + (mode === "Advanced" ? -2 : mode === "School" ? 2 : 0),
+  );
+}
+
+export function missionBadges(
+  m: Pick<Mission, "zone" | "category" | "difficulty">,
+) {
+  const districts: Record<string, string> = {
+    "Digital World": "Truth Hunter",
+    "Startup Lab": "Builder",
+    "Career City": "Negotiator",
+    "Future City": "Future Builder",
+    "Thinking Lab": "Critical Thinker",
+  };
+  const awards = ["First Mission"];
+  if (districts[m.zone]) awards.push(districts[m.zone]);
+  if (m.difficulty === "Advanced") awards.push("Crisis Survivor");
+  if (m.category === skills[9]) awards.push("Ethical Decision Maker");
+  if (m.category === skills[4]) awards.push("Creative Thinker");
+  return awards;
+}

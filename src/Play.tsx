@@ -1,7 +1,15 @@
 import { guest, previewChoices } from "./catalog";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { ArrowRight, Lock, Users, Clock, CheckCircle } from "lucide-react";
-import { zones, reasons, modes, fields, careers, type Choice } from "../shared";
+import {
+  missionHours,
+  zones,
+  reasons,
+  modes,
+  fields,
+  careers,
+  type Choice,
+} from "../shared";
 import { api, cash, values, type Actions } from "./api";
 const Map = lazy(() => import("./Map"));
 export function World({ s, go }: Actions) {
@@ -106,7 +114,7 @@ export function Catalog({
             <h3>{q.title}</h3>
             <p>{q.story}</p>
             <b>
-              +{q.xp} XP · {q.hours}h · {q.category}
+              +{q.xp} XP · {missionHours(q.hours, s.p?.mode)}h · {q.category}
             </b>
             <button
               onClick={() =>
@@ -206,7 +214,7 @@ export function Play(props: Actions) {
                 : "Decision 1 / 2"}
           </small>
           <b>
-            <Clock /> {r.hours}h left
+            <Clock /> {Math.abs(r.hours)}h {r.hours < 0 ? "over time" : "left"}
           </b>
         </div>
         <h2>{r.title}</h2>

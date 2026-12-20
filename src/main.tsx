@@ -1,4 +1,4 @@
-import { resume, solo } from "./solo";
+import { resume, solo, slot } from "./solo";
 import { guest } from "./catalog";
 import Practice from "./Practice";
 import { useEffect, useState, lazy, Suspense, useRef } from "react";
@@ -90,6 +90,13 @@ function App() {
           error("Server offline. Solo missions are available on this device.");
         }
       });
+    function syncTab(event: StorageEvent) {
+      if (event.key !== slot && event.key !== null) return;
+      const restored = resume();
+      set((prev) => (prev.p?.id ? prev : (restored ?? guest)));
+      if (!restored) go("home");
+    }
+    window.addEventListener("storage", syncTab);
     const expired = () => {
       version.current++;
       set((prev) =>
@@ -103,6 +110,7 @@ function App() {
     window.addEventListener("offline", update);
     return () => {
       active = false;
+      window.removeEventListener("storage", syncTab);
       window.removeEventListener("rq:signout", expired);
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);

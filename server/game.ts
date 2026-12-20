@@ -12,6 +12,8 @@ import {
 } from "./db.ts";
 import {
   skills,
+  missionHours,
+  missionBadges,
   type Mission,
   type Choice,
   type EventSpec,
@@ -101,13 +103,7 @@ export async function start(uid: number, mid: number, eid: number) {
     check(m.zone !== "Startup Lab" || p.startup, "Build your startup first.");
     await write("update roster set dismissed=1 where uid=?", id);
   }
-  const clock = Math.max(
-    1,
-    m.hours +
-      { School: 2, College: 0, Advanced: -2 }[
-        (await player(uid)).mode as "School" | "College" | "Advanced"
-      ],
-  );
+  const clock = missionHours(m.hours, (await player(uid)).mode);
   const rid = await write(
     "insert into runs(mid,tid,eid,snapshot,hours) values(?,?,?,?,?)",
     mid,
@@ -350,19 +346,8 @@ export async function decide(
     );
     if (m.ally && !step && !index) badge("Campus ally");
     if (finish) {
-      badge("First Mission");
+      for (const name of missionBadges(m)) badge(name);
       if (r.tid) badge("Team Player");
-      const title: Record<string, string> = {
-        "Digital World": "Truth Hunter",
-        "Startup Lab": "Builder",
-        "Career City": "Negotiator",
-        "Future City": "Future Builder",
-        "Thinking Lab": "Critical Thinker",
-      };
-      if (title[m.zone]) badge(title[m.zone]);
-      if (m.difficulty === "Advanced") badge("Crisis Survivor");
-      if (m.category === skills[9]) badge("Ethical Decision Maker");
-      if (m.category === skills[4]) badge("Creative Thinker");
       if (row.cleared >= 10) badge("Mission Master");
       notice(
         m.title +

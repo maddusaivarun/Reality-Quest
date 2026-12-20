@@ -1,12 +1,18 @@
+import { schoolMissions } from "./school";
 import type { Choice, Summary, State } from "../shared";
 declare const __QUEST_CATALOG__: (Summary & {
   choices: Choice[];
   responses: Choice[];
   twist: string;
 })[];
+const catalog = __QUEST_CATALOG__;
+export const soloCatalog = [
+  ...catalog.filter((m) => !m.team),
+  ...schoolMissions,
+];
 export const guest: State = {
   p: null,
-  list: __QUEST_CATALOG__,
+  list: soloCatalog,
   categories: [],
   skills: {},
   teams: [],
@@ -16,7 +22,5 @@ export const guest: State = {
   events: [],
 };
 export function previewChoices(id: number) {
-  return __QUEST_CATALOG__.find((m) => m.id === id)?.choices ?? [];
+  return soloCatalog.find((m) => m.id === id)?.choices ?? [];
 }
-
-export const soloCatalog = __QUEST_CATALOG__.filter((m) => !m.team);

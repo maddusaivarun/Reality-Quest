@@ -1,8 +1,13 @@
+import { missionHours, missionBadges } from "../shared";
 import { guest, soloCatalog } from "./catalog";
 import type { State, Choice } from "../shared";
 
-const slot = "rq:solo:1";
-type Save = State & { scores: Record<number, number>; practiced: string[] };
+export const slot = "rq:solo:1";
+type Save = State & {
+  revision?: number;
+  scores: Record<number, number>;
+  practiced: string[];
+};
 export function resume(): Save | undefined {
   try {
     const raw = localStorage.getItem(slot);
@@ -90,13 +95,10 @@ function choose(s: Save, c: Choice) {
   s.scores[m.id] = (s.scores[m.id] || 0) + xp;
   r.ended = Date.now();
   r.options = [];
-  badge("First Mission");
-  if (m.id === 3) badge("Truth Hunter");
-  if (m.zone === "Startup Lab") badge("Builder");
-  if (m.zone === "Future City") badge("Future Builder");
-  if (m.difficulty === "Advanced") badge("Crisis Survivor");
+  for (const name of missionBadges(m)) badge(name);
+  if (Object.keys(s.scores).length >= 10) badge("Mission Master");
   if (Object.keys(s.scores).length === soloCatalog.length)
-    badge("Mission Master");
+    badge("World Explorer");
   s.history.unshift({ title: m.title, log: r.log });
   s.history = s.history.slice(0, 150);
 }
@@ -115,6 +117,17 @@ type Input = {
 };
 export function solo(current: State, action: string, input: unknown): State {
   const b = input as Input;
+  if (action !== "solo" && current.p?.id !== 0)
+    throw Error("Open your solo journey first.");
+  const saved = resume();
+  if (
+    (action === "solo" && saved) ||
+    (action !== "solo" &&
+      (!saved || saved.revision !== (current as Save).revision))
+  )
+    throw Error(
+      "Your progress changed in another tab. Reload before continuing.",
+    );
   if (action === "logout") {
     localStorage.removeItem(slot);
     return guest;
@@ -147,6 +160,8 @@ export function solo(current: State, action: string, input: unknown): State {
     case "solo":
       break;
     case "start": {
+      if (s.run && !s.run.ended)
+        throw Error("Finish or leave the active mission first.");
       const m = soloCatalog.find((x) => x.id === b.id);
       if (!m || (m.requires && !s.scores[m.requires]))
         throw Error("Complete the opening mission first.");
@@ -160,8 +175,7 @@ export function solo(current: State, action: string, input: unknown): State {
         id: Date.now(),
         mid: m.id,
         title: m.title,
-        hours:
-          m.hours + (p.mode === "Advanced" ? -2 : p.mode === "School" ? 2 : 0),
+        hours: missionHours(m.hours, p.mode),
         scene: intro + m.story,
         step: 0,
         ended: 0,
@@ -183,10 +197,10 @@ export function solo(current: State, action: string, input: unknown): State {
         choose(s, options(s)[b.index]);
       break;
     case "dismiss":
-      delete s.run;
+      if (s.run?.id === b.id) delete s.run;
       break;
     case "reflect":
-      if (s.run?.ended) {
+      if (s.run?.ended && s.run.id === b.id && !s.run.reflected) {
         s.run.reflected = true;
         Object.assign(s.history[0], { reason: b.reason, note: b.note });
       }
@@ -209,6 +223,7 @@ export function solo(current: State, action: string, input: unknown): State {
       throw Error("This action requires an online account.");
   }
   try {
+    s.revision = (s.revision ?? 0) + 1;
     localStorage.setItem(slot, JSON.stringify({ ...s, list: [] }));
   } catch {
     throw Error("Enable site storage to save this journey.");
