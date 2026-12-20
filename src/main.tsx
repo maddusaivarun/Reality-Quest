@@ -1,3 +1,4 @@
+import { level } from "./campaign";
 import { resume, solo, slot } from "./solo";
 import { guest } from "./catalog";
 import Practice from "./Practice";
@@ -316,7 +317,8 @@ function App() {
           <div className="stats">
             <button onClick={() => go("profile")}>
               {p.id === 0 ? "Solo · " : ""}
-              {p.handle} · Lv {1 + Math.floor(p.xp / 500)}
+              {p.handle} · Lv{" "}
+              {p.id === 0 ? level(p.xp) : 1 + Math.floor(p.xp / 500)}
             </button>
             <b>
               <Star /> {p.xp} XP

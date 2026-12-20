@@ -1,3 +1,4 @@
+import { objective } from "./objective.ts";
 import { practice } from "./practice.ts";
 import { generateDraft } from "./nvidia.ts";
 import express from "express";
@@ -68,6 +69,7 @@ const limit = (n: number) =>
     limit: n,
     message: { error: "Take a short break and retry in a minute." },
   });
+app.use("/api/objective", limit(10));
 app.use("/api/draft", limit(5));
 app.use("/api/practice", limit(db ? 60 : 18));
 app.use("/api", limit(1200), express.json({ limit: "32kb" }));
@@ -272,6 +274,10 @@ app.post("/api/:action", async (req, res) => {
   );
   const a = req.params.action,
     b = z.record(z.string(), z.unknown()).parse(req.body);
+  if (a === "objective" && !db && onVercel) {
+    res.json(await objective(b));
+    return;
+  }
   if (!db && onVercel) {
     if (a === "state") {
       res.json({ deviceOnly: true });

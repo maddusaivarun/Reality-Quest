@@ -2,6 +2,12 @@
 
 Make decisions. Face consequences. Build your skills.
 
+## Solo campaign
+
+Choose School, College or Advanced to set your clock and default recommendations. All three modes can complete all eight districts. The original 30 missions retain their save IDs. Five numbers are reserved for crew play. The 75 new stories use IDs 36–110. The ten ranks range from Beginner to Reality Legend at 20,000 XP. Open Missions to search, view the rank ladder and filter by availability, bosses or secret missions. Clear seven bosses and reach 19,000 XP to play the finale. Certain badges and opening decisions unlock an extra ending.
+
+The daily challenge earns 50 XP once per local date. Three distinct missions in a Monday–Sunday week earn 150 XP once. Daily play builds a streak. Solo progress and calendar checks are local, unsuitable for verified competition. On new missions, an optional NVIDIA goal after the opening decision can add 30 XP to the best score. Only a preset mission number, option index and difficulty leave the browser for this request. The server accepts only a fixed goal type and uses a built-in goal on provider failure.
+
 ## Deploy to Vercel
 
 [Import Reality Quest](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmaddusaivarun%2FReality-Quest) or use Add New → Project and select the existing GitHub repository to keep updates connected.
@@ -10,7 +16,7 @@ Make decisions. Face consequences. Build your skills.
 2. Connect a new [Turso Cloud database](https://vercel.com/marketplace/tursocloud/database) to the project. Ensure TURSO_DATABASE_URL and TURSO_AUTH_TOKEN are available to the production environment. Use a separate database for previews. Choose a database near the Vercel function. Existing local player records are not transferred automatically.
 3. For optional AI, configure a fresh NVIDIA_API_KEY privately in Vercel under Settings → Environment Variables. The server reads this at runtime. Keep credentials out of VITE_ variables. Without it the practice room uses built-in content and admins can write missions manually.
 4. Deploy or redeploy after connecting storage or changing environment variables. Leave DB_PATH, HOST, PORT, TRUST_PROXY and APP_ORIGIN unset on Vercel. The API uses the HTTPS request host for origin checks and campus links. Use the stable production domain to generate campus QR codes.
-5. Visit `/healthz` on the deployed domain. Expect `{"status":"ok"}`. The first request creates tables and seeds 30 missions. Without database credentials, health reports `solo`. Players can complete 30 individual missions (10 per level, including five additional School stories exclusive to solo play) and use the practice room. The browser stores one local journey per origin, including optional notes. Avoid shared devices and erase the journey from your profile when finished. Local scores never enter shared rankings. Online accounts, teams, staff tools and events require a database. In solo mode the practice API accepts only preset scenarios and selections. Configure provider spending limits and a shared rate limiter before high-volume use. Verify signup, a decision, refresh, sign-in from another device and a crew mission before inviting students.
+5. Visit `/healthz` on the deployed domain. Expect `{"status":"ok"}`. The first request creates tables and seeds 30 missions. Without database credentials, health reports `solo`. Players can complete 105 individual missions (35 per difficulty) and use the practice room. The browser stores one local journey per origin, including optional notes. Avoid shared devices and erase the journey from your profile when finished. Local scores never enter shared rankings. Online accounts, teams, staff tools and events require a database. In solo mode the practice API accepts only preset scenarios and selections. Configure provider spending limits and a shared rate limiter before high-volume use. Verify signup, a decision, refresh, sign-in from another device and a crew mission before inviting students.
 
 To appoint the first admin, register your own account and confirm the exact lower-case handle in the database. In the private Turso SQL console run the statement below after substituting your verified handle. Reload the app to see Staff.
 

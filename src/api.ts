@@ -8,7 +8,7 @@ export async function api<T = State>(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(
-      a === "draft" || a === "practice" ? 35000 : 12000,
+      a === "draft" || a === "practice" || a === "objective" ? 35000 : 12000,
     ),
   });
   const data = await r.json();

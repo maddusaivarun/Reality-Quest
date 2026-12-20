@@ -1,3 +1,13 @@
+import {
+  alliance,
+  gate,
+  requiredLevel,
+  bosses,
+  finale,
+  secrets,
+  expansion,
+} from "./campaign";
+import { Challenges, Adaptive } from "./Progress";
 import { guest, previewChoices } from "./catalog";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { ArrowRight, Lock, Users, Clock, CheckCircle } from "lucide-react";
@@ -42,7 +52,25 @@ export function Catalog({
 }: Actions & { page: string }) {
   const zone = page.startsWith("zone") ? zones[+page.slice(4)] : "";
   const [filter, set] = useState("All");
+  const [query, search] = useState("");
+  const [scope, show] = useState("All missions");
+  const solo = s.p?.id === 0;
   const missions = s.list
+    .filter((m) => {
+      if (!solo) return true;
+      const hidden = secrets[m.id] && m.locked;
+      return (
+        (scope === "All missions" ||
+          (scope === "Available" && !m.done && !m.locked) ||
+          (scope === "Cleared" && m.done) ||
+          (scope === "Bosses" && (bosses.includes(m.id) || m.id === finale)) ||
+          (scope === "Secret" && secrets[m.id])) &&
+        [hidden ? "Secret mission" : m.title, m.zone, m.category, String(m.id)]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())
+      );
+    })
     .filter(
       (q) =>
         (!zone || q.zone === zone) &&
@@ -51,6 +79,10 @@ export function Catalog({
     )
     .sort(
       (a, b) =>
+        (solo
+          ? Number(a.locked) - Number(b.locked) ||
+            Number(a.done) - Number(b.done)
+          : 0) ||
         Number(b.difficulty === s.p?.mode) - Number(a.difficulty === s.p?.mode),
     );
   return (
@@ -59,6 +91,7 @@ export function Catalog({
         {s.p ? s.p.mode + " recommendations first" : "Explore the world"}
       </small>
       <h2>{zone || "Missions"}</h2>
+      {solo && !zone && <Challenges s={s} play={play} />}
       {s.p && (
         <button className="primary" onClick={() => go("practice")}>
           Practice room <ArrowRight />
@@ -98,48 +131,99 @@ export function Catalog({
           ),
         )}
       </div>
+      {solo && (
+        <div className="row filters">
+          <input
+            type="search"
+            aria-label="Search missions"
+            placeholder="Find a title, district or skill"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          <select
+            aria-label="Mission status"
+            value={scope}
+            onChange={(e) => show(e.target.value)}
+          >
+            {["All missions", "Available", "Cleared", "Bosses", "Secret"].map(
+              (k) => (
+                <option key={k}>{k}</option>
+              ),
+            )}
+          </select>
+          <b>{missions.length} missions</b>
+        </div>
+      )}
       {!missions.length && (
         <p>No missions in this selection. Try another level.</p>
       )}
       <div className="cards">
-        {missions.map((q) => (
-          <article className="panel" key={q.id}>
-            <div className="between">
-              <small>
-                {q.difficulty} · {q.zone}
-              </small>
-              {q.team && <Users />}
-              {q.done && <CheckCircle />}
-            </div>
-            <h3>{q.title}</h3>
-            <p>{q.story}</p>
-            <b>
-              +{q.xp} XP · {missionHours(q.hours, s.p?.mode)}h · {q.category}
-            </b>
-            <button
-              onClick={() =>
-                !s.p
-                  ? go("preview" + q.id)
-                  : q.locked
-                    ? play(q.requires)
-                    : play(q.id)
-              }
-            >
-              {!s.p ? (
-                "Preview"
-              ) : q.locked ? (
-                <>
-                  <Lock /> Play mission {q.requires} first
-                </>
-              ) : q.done ? (
-                "Replay"
-              ) : (
-                "Start mission"
-              )}{" "}
-              <ArrowRight />
-            </button>
-          </article>
-        ))}
+        {missions.map((q) => {
+          const lock = solo ? gate(q.id, s) : "";
+          const hidden = !!secrets[q.id] && !!lock;
+          return (
+            <article className="panel" key={q.id}>
+              <div className="between">
+                <small>
+                  {q.difficulty} · {q.zone}
+                </small>
+                {q.team && <Users />}
+                {q.done && <CheckCircle />}
+              </div>
+              {solo && q.id >= 36 && (
+                <small>
+                  Lv {requiredLevel(q.id)} ·{" "}
+                  {q.id === finale
+                    ? "Final challenge"
+                    : bosses.includes(q.id)
+                      ? "District boss"
+                      : secrets[q.id]
+                        ? "Secret"
+                        : "Mission " + q.id}
+                </small>
+              )}
+              <h3>{hidden ? "Secret mission" : q.title}</h3>
+              <p>
+                {hidden
+                  ? "Unlock this story by earning the " +
+                    secrets[q.id] +
+                    " badge."
+                  : q.story}
+              </p>
+              <b>
+                +{q.xp} XP · {missionHours(q.hours, s.p?.mode)}h · {q.category}
+              </b>
+              <button
+                disabled={!!lock}
+                onClick={() =>
+                  !s.p
+                    ? go("preview" + q.id)
+                    : q.locked
+                      ? play(q.requires)
+                      : play(q.id)
+                }
+              >
+                {lock ? (
+                  <>
+                    <Lock />
+                    {lock}
+                  </>
+                ) : !s.p ? (
+                  "Preview"
+                ) : q.locked ? (
+                  <>
+                    <Lock /> Play mission {q.requires} first
+                  </>
+                ) : q.done ? (
+                  "Replay"
+                ) : (
+                  "Start mission"
+                )}{" "}
+                <ArrowRight />
+              </button>
+            </article>
+          );
+        })}
       </div>
     </>
   );
@@ -228,6 +312,17 @@ export function Play(props: Actions) {
           <>
             <h2 className="win">+{r.log[1].xp} XP</h2>
             <b>{r.mid === 1 ? "World unlocked!" : "Mission complete"}</b>
+            {r.awards?.map((x) => (
+              <strong key={x} className="award">
+                {x}
+              </strong>
+            ))}
+            {r.mid === finale && s.p?.id === 0 && (
+              <p>
+                You brought the eight districts together. Your choice shaped the
+                closing showcase. Open your journey to review the ending.
+              </p>
+            )}
             {!r.reflected ? (
               <form
                 onSubmit={(e) => {
@@ -289,6 +384,9 @@ export function Play(props: Actions) {
                 to break ties.
               </aside>
             )}
+            {s.p?.id === 0 && r.step === 1 && r.mid >= 36 && (
+              <Adaptive run={r} mode={s.p.mode} send={send} />
+            )}
             {r.options.map((x, i) => (
               <button
                 className="choice"
@@ -297,7 +395,26 @@ export function Play(props: Actions) {
                 onClick={() => choice(i)}
               >
                 <b>{String.fromCharCode(65 + i)}</b>
-                {x}
+                <span>
+                  {x}
+                  {s.p?.id === 0 &&
+                    r.mid >= 36 &&
+                    (() => {
+                      const c =
+                        i === 2
+                          ? alliance(r.mid, r.log[0].label, s.badges)
+                          : expansion[r.mid - 36][
+                              r.step ? "responses" : "choices"
+                            ][i];
+                      if (!c) return null;
+                      return (
+                        <small style={{ display: "block" }}>
+                          {c.hours}h · {c.energy} energy · +{c.rep} rep{" "}
+                          {c.money ? " · " + cash(c.money) : ""}
+                        </small>
+                      );
+                    })()}
+                </span>
                 <ArrowRight />
               </button>
             ))}

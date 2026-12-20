@@ -85,6 +85,8 @@ export type Summary = Omit<
 > & { id: number; team: boolean; locked: boolean; done: boolean };
 export type Decision = Choice & { xp: number; at: number };
 export type Run = {
+  awards?: string[];
+  objective?: { kind: "time" | "trust" | "energy"; source: string };
   id: number;
   mid: number;
   title: string;
@@ -130,6 +132,13 @@ export type EventSpec = {
   missions: number[];
 };
 export type State = {
+  cycle?: {
+    streak: number;
+    last?: number;
+    daily?: number;
+    week: number;
+    ids: number[];
+  };
   p: Player | null;
   list: Summary[];
   run?: Run;

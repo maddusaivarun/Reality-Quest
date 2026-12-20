@@ -17,6 +17,7 @@ if not url:
 with sync_playwright() as w:
     browser = w.chromium.launch(executable_path=os.getenv("CHROMIUM"))
     for mode, width, hours in [("School",390,10),("College",768,8),("Advanced",1366,6)]:
+        if os.getenv("MODE",mode)!=mode:continue
         page = browser.new_page(viewport={"width":width,"height":844},reduced_motion="reduce")
         errors = []
         page.on("pageerror",lambda e:errors.append(str(e)))
@@ -46,29 +47,30 @@ with sync_playwright() as w:
         missions()
         for level in ("School","College","Advanced"):
             click(level)
-            assert page.locator("article.panel").count()==10
+            assert page.locator("article.panel").count()==35
         click("All")
-        titles=page.locator("article h3").all_text_contents()
-        assert len(set(titles))==30
-        for i,title in enumerate(titles):
-            if title=="The festival favor":
-                continue
+        assert page.locator("article.panel").count()==105
+        for i in range(104):
             def start():
-                page.locator("article").filter(has=page.get_by_text(title,exact=True)).locator("button").click()
+                available=page.get_by_role("button",name="Start mission",exact=True).first
+                available.click()
             start()
             if page.get_by_text("Save venture",exact=True).count():
                 for j,field in enumerate(page.locator("form input").all()):
                     field.fill("50" if j==5 else "Student workshop")
                 click("Save venture")
+                missions()
                 start()
             page.locator(".choice").nth(i%2).click()
             page.locator(".choice").nth((i//2)%2).click()
             page.locator(".win").wait_for()
-            assert page.evaluate("document.body.scrollWidth<=innerWidth"),title
+            assert page.evaluate("document.body.scrollWidth<=innerWidth"),i
             missions()
+            if i%20==19:print(mode,i+2,"cleared",flush=True)
         data=save()
-        assert len(data["scores"])==30 and data["p"]["xp"]==sum(data["scores"].values())
-        assert {"World Explorer","Creative Thinker","Ethical Decision Maker","Truth Hunter","Builder","Negotiator","Critical Thinker"} <= set(data["badges"])
+        assert len(data["scores"])==105 and data["p"]["xp"]==sum(data["scores"].values())+200
+        assert data["p"]["xp"]>=20000
+        assert {"World Explorer","Creative Thinker","Ethical Decision Maker","Truth Hunter","Builder","Negotiator","Critical Thinker","Reality Legend","All districts mastered"} <= set(data["badges"])
         assert not errors,errors
-        print(mode, width, "30 completed",data["p"]["xp"],"XP",len(data["badges"]),"badges",flush=True)
+        print(mode, width, "105 completed",data["p"]["xp"],"XP",len(data["badges"]),"badges",flush=True)
         page.close()

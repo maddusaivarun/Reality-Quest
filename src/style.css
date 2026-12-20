@@ -878,3 +878,17 @@ button[aria-pressed="true"] {
   }
 }
 .mission-stage {max-width: 820px; margin-inline: auto;}
+.campaign { margin: 1rem 0 1.5rem; }
+.rankline { background:var(--surface); border:1px solid var(--border); padding:14px 18px; border-radius:16px; }
+.rankline summary, .award {color:var(--accent); font-weight:800}
+.rankline ol {columns:2;line-height:2}
+.rankline li {break-inside:avoid}
+.goals {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.goals>* {display:grid;text-align:left;justify-content:start;gap:6px;padding:16px;border-radius:16px;background:var(--surface);font-size:14px}
+.goals strong {font-size:17px}
+.goals button {border:1px solid var(--accent)}
+.filters {margin:16px 0; flex-wrap:wrap}
+.filters input {width:auto;flex:1;min-width:170px}
+.filters select {width:auto}
+.award {display:block;padding:6px 0}
+@media(max-width:760px){.goals{grid-template-columns:1fr 1fr}.goals button{grid-column:1/-1}.goals>*{padding:12px}.rankline ol{columns:1}.filters input{flex-basis:100%}}

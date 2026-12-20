@@ -1,3 +1,5 @@
+import { Progress } from "./Progress";
+import { level } from "./campaign";
 import { useState, useEffect } from "react";
 import { Trophy, Users, Sparkles } from "lucide-react";
 import { api, values, type Actions, cash } from "./api";
@@ -126,10 +128,17 @@ export function Profile({ s, send }: Actions) {
   return (
     <>
       <h2>
-        {p.avatar} {p.handle} · Level {1 + Math.floor(p.xp / 500)}
+        {p.avatar} {p.handle} · Level{" "}
+        {p.id === 0 ? level(p.xp) : 1 + Math.floor(p.xp / 500)}
       </h2>
-      <progress value={p.xp % 500} max="500" /> {500 - (p.xp % 500)} XP to next
-      level
+      {p.id === 0 ? (
+        <Progress s={s} />
+      ) : (
+        <>
+          <progress value={p.xp % 500} max="500" /> {500 - (p.xp % 500)} XP to
+          next level
+        </>
+      )}
       <div className="split">
         <div>
           <article className="panel">

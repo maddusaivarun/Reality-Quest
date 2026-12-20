@@ -1,3 +1,12 @@
+import {
+  alliance,
+  gate,
+  reward,
+  level,
+  ranks,
+  bosses,
+  finale,
+} from "./campaign";
 import { missionHours, missionBadges } from "../shared";
 import { guest, soloCatalog } from "./catalog";
 import type { State, Choice } from "../shared";
@@ -31,6 +40,7 @@ function refresh(s: Save) {
     done: !!s.scores[m.id],
     locked: !!m.requires && !s.scores[m.requires],
   }));
+  for (const m of s.list) if (gate(m.id, s)) m.locked = true;
   return s;
 }
 function options(s: Save) {
@@ -38,6 +48,8 @@ function options(s: Save) {
     m = soloCatalog.find((x) => x.id === r.mid)!;
   if (!r.step) return m.choices;
   const choices = [...m.responses];
+  const contact = alliance(r.mid, r.log[0].label, s.badges);
+  if (contact) choices.push(contact);
   if (
     s.badges.includes("Campus ally") &&
     [1, 2, 4, 9, 10, 14, 19, 24].includes(r.mid)
@@ -77,7 +89,16 @@ function choose(s: Save, c: Choice) {
     }
   };
   if (m.ally && !r.step && c === m.choices[0]) badge("Campus ally");
-  const score = m.xp + (r.hours >= 0 ? 20 : 0);
+  const objective = r.objective?.kind;
+  const met =
+    objective === "time"
+      ? c.hours <= 2
+      : objective === "trust"
+        ? c.rep >= 5
+        : objective === "energy"
+          ? c.energy >= -5
+          : false;
+  const score = m.xp + (r.hours >= 0 ? 20 : 0) + (met ? 30 : 0);
   const xp = r.step ? Math.max(0, score - (s.scores[m.id] || 0)) : 0;
   const result =
     c.result +
@@ -91,14 +112,28 @@ function choose(s: Save, c: Choice) {
     r.options = options(s).map((x) => x.label);
     return;
   }
-  p.xp += xp;
+  const before = level(p.xp);
+  const { awards, bonus } = reward(s, m.id);
+  r.log[1].xp += bonus;
+  p.xp += xp + bonus;
+  if (objective)
+    awards.push(
+      met ? "Adaptive goal met · +30 to best score" : "Adaptive goal missed",
+    );
+  if (level(p.xp) > before)
+    awards.push("Level " + level(p.xp) + " · " + ranks[level(p.xp) - 1]);
+  if (s.cycle!.streak >= 3) badge("Three-day streak");
+  if (bosses.includes(m.id)) badge(m.zone + " champion");
+  if (m.id === finale) badge("Reality Legend");
+  r.awards = awards;
   s.scores[m.id] = (s.scores[m.id] || 0) + xp;
   r.ended = Date.now();
   r.options = [];
   for (const name of missionBadges(m)) badge(name);
   if (Object.keys(s.scores).length >= 10) badge("Mission Master");
+  if (Object.keys(s.scores).length >= 30) badge("World Explorer");
   if (Object.keys(s.scores).length === soloCatalog.length)
-    badge("World Explorer");
+    badge("All districts mastered");
   s.history.unshift({ title: m.title, log: r.log });
   s.history = s.history.slice(0, 150);
 }
@@ -165,6 +200,8 @@ export function solo(current: State, action: string, input: unknown): State {
       const m = soloCatalog.find((x) => x.id === b.id);
       if (!m || (m.requires && !s.scores[m.requires]))
         throw Error("Complete the opening mission first.");
+      const lock = gate(m.id, current);
+      if (lock) throw Error(lock);
       const intro =
         m.zone === "Career City"
           ? p.career + " • "
@@ -192,9 +229,27 @@ export function solo(current: State, action: string, input: unknown): State {
       };
       break;
     }
+    case "objective": {
+      if (
+        s.run?.id === b.id &&
+        s.run.step === 1 &&
+        !s.run.objective &&
+        s.run.mid >= 36
+      ) {
+        const { kind, source } = input as NonNullable<
+          State["run"]
+        >["objective"] & { id: number };
+        if (["time", "trust", "energy"].includes(kind))
+          s.run.objective = { kind, source };
+      }
+      break;
+    }
     case "choose":
-      if (s.run?.id === b.id && !s.run.ended && s.run.step === b.step)
-        choose(s, options(s)[b.index]);
+      if (s.run?.id === b.id && !s.run.ended && s.run.step === b.step) {
+        const choice = options(s)[b.index];
+        if (!choice) throw Error("Select an available decision.");
+        choose(s, choice);
+      }
       break;
     case "dismiss":
       if (s.run?.id === b.id) delete s.run;
