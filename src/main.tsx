@@ -1,3 +1,4 @@
+import { guest } from "./catalog";
 import Practice from "./Practice";
 import { useEffect, useState, lazy, Suspense, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -23,11 +24,17 @@ import { api, cash, type Actions } from "./api";
 import type { State } from "../shared";
 const Staff = lazy(() => import("./Staff"));
 function App() {
-  const [s, set] = useState<State>(),
+  const [s, set] = useState<State>(guest),
     [page, change] = useState("home"),
     [err, error] = useState(""),
     [menu, toggle] = useState(false),
-    [light, theme] = useState(localStorage.theme === "light"),
+    [light, theme] = useState(() => {
+      try {
+        return localStorage.theme === "light";
+      } catch {
+        return false;
+      }
+    }),
     [offline, status] = useState(!navigator.onLine);
   const pending = useRef(false),
     version = useRef(0);
@@ -64,7 +71,18 @@ function App() {
     }
   }
   useEffect(() => {
-    send("state");
+    const v = version.current;
+    let active = true;
+    api("state")
+      .then((result) => {
+        if (active && v === version.current) set(result);
+      })
+      .catch(() => {
+        if (active && v === version.current)
+          error(
+            "Account service unavailable. You can still explore and preview missions.",
+          );
+      });
     const expired = () => {
       version.current++;
       set((prev) =>
@@ -77,6 +95,7 @@ function App() {
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
     return () => {
+      active = false;
       window.removeEventListener("rq:signout", expired);
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
@@ -132,10 +151,11 @@ function App() {
     if (page === "missions" || page.startsWith("zone"))
       return <Catalog key={page} page={page} {...a} />;
     if (!p) {
-      if (page === "home") return <Landing {...a} />;
+      if (page === "home" || page === "welcome") return <Landing {...a} />;
       if (page.startsWith("preview")) return <Preview page={page} {...a} />;
       return <Auth key={page} login={page === "login"} {...a} />;
     }
+    if (page === "register" || page === "login") return <World {...a} />;
     switch (page) {
       case "practice":
         return <Practice {...a} />;
@@ -204,7 +224,11 @@ function App() {
               className="icon"
               aria-label="Switch theme"
               onClick={() => {
-                localStorage.theme = light ? "dark" : "light";
+                try {
+                  localStorage.theme = light ? "dark" : "light";
+                } catch {
+                  /* Storage can be disabled by the browser. */
+                }
                 theme(!light);
               }}
             >
@@ -251,8 +275,8 @@ function App() {
       {(offline || err) && (
         <div role="alert">
           {offline ? "Offline · reconnect to save decisions" : err}
-          <button onClick={() => (s ? error("") : send("state"))}>
-            {s ? "Dismiss" : "Retry"}
+          <button onClick={() => (s === guest ? send("state") : error(""))}>
+            {s === guest ? "Reconnect" : "Dismiss"}
           </button>
         </div>
       )}

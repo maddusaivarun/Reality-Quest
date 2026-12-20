@@ -1,0 +1,15 @@
+import { defineConfig } from "vite";
+import { seeds } from "./server/content.ts";
+
+// The public catalog may be explored while the server restores a session.
+// Keep crew intelligence and subsequent branches on the server.
+const catalog = seeds.map(({ clues, responses, twist, ...mission }, i) => ({
+  ...mission,
+  id: i + 1,
+  team: !!clues.length,
+  locked: !!mission.requires,
+  done: false,
+}));
+export default defineConfig({
+  define: { __QUEST_CATALOG__: JSON.stringify(catalog) },
+});

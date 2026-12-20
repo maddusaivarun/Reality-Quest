@@ -34,7 +34,7 @@ let ready: Promise<void> | undefined;
 export async function init() {
   if (!db)
     throw new Invalid(
-      "Connect a Turso database and redeploy with TURSO_DATABASE_URL and TURSO_AUTH_TOKEN.",
+      "Account service unavailable. Please try again shortly.",
     );
   ready ??= initialize().catch((e) => {
     ready = undefined;

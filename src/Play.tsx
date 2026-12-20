@@ -1,3 +1,4 @@
+import { guest, previewChoices } from "./catalog";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { ArrowRight, Lock, Users, Clock, CheckCircle } from "lucide-react";
 import { zones, reasons, modes, fields, careers, type Choice } from "../shared";
@@ -138,7 +139,9 @@ export function Preview({ s, go, page, fail }: Actions & { page: string }) {
   const [choices, set] = useState<Choice[]>([]),
     [pick, choose] = useState<Choice>();
   useEffect(() => {
-    if (m) api<Choice[]>("preview", { id: m.id }).then(set).catch(fail);
+    if (!m) return;
+    if (s === guest) set(previewChoices(m.id));
+    else api<Choice[]>("preview", { id: m.id }).then(set).catch(fail);
   }, [m?.id]);
   if (!m) return <p>Mission unavailable.</p>;
   return (
