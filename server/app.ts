@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import QRCode from "qrcode";
 import { z } from "zod";
 import {
+  db,
   init,
   all,
   one,
@@ -45,6 +46,12 @@ app.use(
   }),
 );
 app.get(["/healthz", "/api/healthz"], async (_req, res) => {
+  if (!db && onVercel) {
+    res
+      .set("Cache-Control", "no-store")
+      .json({ status: "solo", sharedStorage: false });
+    return;
+  }
   await init();
   await one("select id from missions limit 1");
   res.set("Cache-Control", "no-store").json({ status: "ok" });
@@ -62,7 +69,7 @@ const limit = (n: number) =>
     message: { error: "Take a short break and retry in a minute." },
   });
 app.use("/api/draft", limit(5));
-app.use("/api/practice", limit(60));
+app.use("/api/practice", limit(db ? 60 : 18));
 app.use("/api", limit(1200), express.json({ limit: "32kb" }));
 app.use(["/api/login", "/api/register"], limit(30));
 const id = z.int().positive(),
@@ -265,6 +272,22 @@ app.post("/api/:action", async (req, res) => {
   );
   const a = req.params.action,
     b = z.record(z.string(), z.unknown()).parse(req.body);
+  if (!db && onVercel) {
+    if (a === "state") {
+      res.json({ deviceOnly: true });
+      return;
+    }
+    if (a === "practice") {
+      res.json(
+        await practice(
+          b,
+          z.enum(modes).parse(b.mode),
+          z.enum(careers).parse(b.career),
+        ),
+      );
+      return;
+    }
+  }
   const token = digest(
     req.headers.cookie?.match(/(?:^|; *)rq=([a-f0-9]+)/)?.[1] || "",
   );

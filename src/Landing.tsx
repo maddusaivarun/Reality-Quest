@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import type { Actions } from "./api";
-export function Landing({ s, go }: Actions) {
+export function Landing({ s, go, device }: Actions & { device: boolean }) {
   return (
     <>
       <section className="hero">
@@ -103,9 +103,11 @@ export function Landing({ s, go }: Actions) {
         <div className="cards">
           {[
             [
-              Users,
-              "Multiplayer",
-              "Piece together private clues and vote with your crew.",
+              device ? Landmark : Users,
+              device ? "Finance Street" : "Multiplayer",
+              device
+                ? "Balance travel, food and a surprise repair with ₹10,000."
+                : "Piece together private clues and vote with your crew.",
             ],
             [
               Search,
@@ -113,15 +115,27 @@ export function Landing({ s, go }: Actions) {
               "Inspect suspicious messages and compare the evidence before you act.",
             ],
             [
-              CalendarDays,
-              "Campus events",
-              "Join a timed challenge or find missions with QR codes.",
+              device ? Rocket : CalendarDays,
+              device ? "Startup Lab" : "Campus events",
+              device
+                ? "Pitch an idea and respond to your first customers."
+                : "Join a timed challenge or find missions with QR codes.",
             ],
           ].map(([Icon, title, desc]: any, i) => (
             <button
               key={title}
               className="card"
-              onClick={() => go(i === 1 ? "preview3" : "register")}
+              onClick={() =>
+                go(
+                  i === 1
+                    ? "preview3"
+                    : device
+                      ? i === 0
+                        ? "preview2"
+                        : "preview7"
+                      : "register",
+                )
+              }
             >
               <Icon />
               <strong>{title}</strong>

@@ -82,11 +82,13 @@ export function Catalog({
         </button>
       )}
       <div className="row">
-        {["All", ...modes, "Crew"].map((x) => (
-          <button aria-pressed={x === filter} key={x} onClick={() => set(x)}>
-            {x}
-          </button>
-        ))}
+        {["All", ...modes, ...(s.list.some((m) => m.team) ? ["Crew"] : [])].map(
+          (x) => (
+            <button aria-pressed={x === filter} key={x} onClick={() => set(x)}>
+              {x}
+            </button>
+          ),
+        )}
       </div>
       {!missions.length && (
         <p>No missions in this selection. Try another level.</p>

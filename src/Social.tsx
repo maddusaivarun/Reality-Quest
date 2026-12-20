@@ -37,14 +37,20 @@ function Identity({ p }: { p?: Player | null }) {
     </>
   );
 }
-export function Auth({ send, go, login }: Actions & { login: boolean }) {
+export function Auth({
+  send,
+  go,
+  device,
+  login: requested,
+}: Actions & { device: boolean; login: boolean }) {
+  const login = requested && !device;
   return (
     <form
       className="narrow panel"
       onSubmit={(e) => {
         e.preventDefault();
         send(
-          login ? "login" : "register",
+          device ? "solo" : login ? "login" : "register",
           values(e.currentTarget),
           login ? "home" : "welcome",
         );
@@ -63,27 +69,38 @@ export function Auth({ send, go, login }: Actions & { login: boolean }) {
           title="3–24 letters, numbers or underscores"
         />
       </label>
-      <label>
-        Password
-        <input
-          required
-          type="password"
-          name="password"
-          autoComplete={login ? "current-password" : "new-password"}
-          minLength={10}
-          maxLength={128}
-          placeholder="At least 10 characters"
-        />
-      </label>
+      {device ? (
+        <p>
+          Solo play saves progress in this browser. Shared accounts, teams and
+          events are unavailable.
+        </p>
+      ) : (
+        <label>
+          Password
+          <input
+            required
+            type="password"
+            name="password"
+            autoComplete={login ? "current-password" : "new-password"}
+            minLength={10}
+            maxLength={128}
+            placeholder="At least 10 characters"
+          />
+        </label>
+      )}
       {!login && <Identity />}
-      <button className="primary">{login ? "Log in" : "Create account"}</button>
-      <button
-        type="button"
-        className="link"
-        onClick={() => go(login ? "register" : "login")}
-      >
-        {login ? "Create a player" : "Already playing? Log in"}
+      <button className="primary">
+        {device ? "Start solo journey" : login ? "Log in" : "Create account"}
       </button>
+      {!device && (
+        <button
+          type="button"
+          className="link"
+          onClick={() => go(login ? "register" : "login")}
+        >
+          {login ? "Create a player" : "Already playing? Log in"}
+        </button>
+      )}
     </form>
   );
 }
@@ -176,14 +193,16 @@ export function Profile({ s, send }: Actions) {
           >
             <h3>Player settings</h3>
             <Identity p={p} />
-            <label>
-              <input
-                type="checkbox"
-                name="public"
-                defaultChecked={!!p.public}
-              />{" "}
-              Show nickname on rankings
-            </label>
+            {p.id !== 0 && (
+              <label>
+                <input
+                  type="checkbox"
+                  name="public"
+                  defaultChecked={!!p.public}
+                />{" "}
+                Show nickname on rankings
+              </label>
+            )}
             <label>
               <input
                 type="checkbox"
@@ -193,23 +212,39 @@ export function Profile({ s, send }: Actions) {
               In-game notifications
             </label>
             <button>Save settings</button>
-            <button type="button" onClick={() => send("logout", {}, "home")}>
-              Log out
+            <button
+              type="button"
+              onClick={() =>
+                (p.id !== 0 ||
+                  confirm(
+                    "Erase your solo player and all progress on this device?",
+                  )) &&
+                send("logout", {}, "home")
+              }
+            >
+              {p.id === 0 ? "Erase solo journey" : "Log out"}
             </button>
           </form>
-          <form
-            className="panel"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send("report", values(e.currentTarget), "thanks");
-            }}
-          >
-            <label>
-              Report an issue
-              <textarea name="detail" required minLength={3} maxLength={500} />
-            </label>
-            <button>Send report</button>
-          </form>
+          {p.id !== 0 && (
+            <form
+              className="panel"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send("report", values(e.currentTarget), "thanks");
+              }}
+            >
+              <label>
+                Report an issue
+                <textarea
+                  name="detail"
+                  required
+                  minLength={3}
+                  maxLength={500}
+                />
+              </label>
+              <button>Send report</button>
+            </form>
+          )}
         </div>
       </div>
     </>

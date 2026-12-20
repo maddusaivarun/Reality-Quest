@@ -27,7 +27,13 @@ export default function Practice({ s, go, fail }: Actions) {
   async function load(kind: string, round: number, answer?: number) {
     wait(true);
     try {
-      const result = await api<Turn>("practice", { kind, round, answer });
+      const result = await api<Turn>("practice", {
+        kind,
+        round,
+        answer,
+        mode: s.p?.mode,
+        career: s.p?.career,
+      });
       set(result);
       select(kind);
       choose(answer);

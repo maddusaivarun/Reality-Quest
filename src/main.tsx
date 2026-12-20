@@ -1,3 +1,4 @@
+import { resume, solo } from "./solo";
 import { guest } from "./catalog";
 import Practice from "./Practice";
 import { useEffect, useState, lazy, Suspense, useRef } from "react";
@@ -22,9 +23,11 @@ import { World, Play, Catalog, Preview, Startup } from "./Play";
 import { Auth, Welcome, Profile, Teams, Events, Rank } from "./Social";
 import { api, cash, type Actions } from "./api";
 import type { State } from "../shared";
+declare const __DEVICE_ONLY__: boolean;
 const Staff = lazy(() => import("./Staff"));
 function App() {
-  const [s, set] = useState<State>(guest),
+  const [s, set] = useState<State>(() => resume() ?? guest),
+    [device, setDevice] = useState(__DEVICE_ONLY__),
     [page, change] = useState("home"),
     [err, error] = useState(""),
     [menu, toggle] = useState(false),
@@ -59,7 +62,9 @@ function App() {
     version.current++;
     error("");
     try {
-      const result = await api(a, data);
+      const result =
+        a === "solo" || s.p?.id === 0 ? solo(s, a, data) : await api(a, data);
+      if (a === "solo" || s.p?.id === 0) setDevice(true);
       set(result);
       if (next) go(next);
       return true;
@@ -73,15 +78,17 @@ function App() {
   useEffect(() => {
     const v = version.current;
     let active = true;
-    api("state")
+    api<State | { deviceOnly: true }>("state")
       .then((result) => {
-        if (active && v === version.current) set(result);
+        if (!active || v !== version.current) return;
+        if ("deviceOnly" in result) setDevice(true);
+        else if (s.p?.id !== 0) set(result);
       })
       .catch(() => {
-        if (active && v === version.current)
-          error(
-            "Account service unavailable. You can still explore and preview missions.",
-          );
+        if (active && v === version.current && !s.p) {
+          setDevice(true);
+          error("Server offline. Solo missions are available on this device.");
+        }
       });
     const expired = () => {
       version.current++;
@@ -103,7 +110,7 @@ function App() {
   }, []);
   useEffect(() => {
     const key = new URLSearchParams(location.search).get("campus");
-    if (s?.p && key) {
+    if (s?.p?.id && key) {
       history.replaceState(null, "", "/");
       send("scan", { code: key }, "notices");
     }
@@ -134,12 +141,17 @@ function App() {
     send("start", { id, eid }, "play");
   }
   const p = s?.p;
+  const local = device || p?.id === 0;
   const nav = [
     ["world", "World"],
     ["missions", "Missions"],
-    ["teams", "Multiplayer"],
-    ["events", "Events"],
-    ...(p
+    ...(local
+      ? []
+      : [
+          ["teams", "Multiplayer"],
+          ["events", "Events"],
+        ]),
+    ...(p && !local
       ? [
           ["rank", "Rankings"],
           ...(p.role !== "Student" ? [["panel", "Staff"]] : []),
@@ -147,13 +159,20 @@ function App() {
       : []),
   ];
   function body(a: Actions) {
+    if (
+      local &&
+      !p &&
+      (page === "world" || page === "missions" || page.startsWith("zone"))
+    )
+      a = { ...a, s: { ...a.s, list: a.s.list.filter((m) => !m.team) } };
     if (page === "world") return <World {...a} />;
     if (page === "missions" || page.startsWith("zone"))
       return <Catalog key={page} page={page} {...a} />;
     if (!p) {
-      if (page === "home" || page === "welcome") return <Landing {...a} />;
+      if (page === "home" || page === "welcome")
+        return <Landing device={local} {...a} />;
       if (page.startsWith("preview")) return <Preview page={page} {...a} />;
-      return <Auth key={page} login={page === "login"} {...a} />;
+      return <Auth device={local} key={page} login={page === "login"} {...a} />;
     }
     if (page === "register" || page === "login") return <World {...a} />;
     switch (page) {
@@ -250,9 +269,11 @@ function App() {
               </>
             ) : (
               <>
-                <button className="link" onClick={() => go("login")}>
-                  Log in
-                </button>
+                {!local && (
+                  <button className="link" onClick={() => go("login")}>
+                    Log in
+                  </button>
+                )}
                 <button
                   className="primary topstart"
                   onClick={() => go("register")}
@@ -274,16 +295,19 @@ function App() {
       </header>
       {(offline || err) && (
         <div role="alert">
-          {offline ? "Offline · reconnect to save decisions" : err}
-          <button onClick={() => (s === guest ? send("state") : error(""))}>
-            {s === guest ? "Reconnect" : "Dismiss"}
-          </button>
+          {offline
+            ? local
+              ? "Offline · solo progress stays on this device"
+              : "Offline · reconnect to save decisions"
+            : err}
+          <button onClick={() => error("")}>Dismiss</button>
         </div>
       )}
       <main tabIndex={-1} key={page}>
         {p && (
           <div className="stats">
             <button onClick={() => go("profile")}>
+              {p.id === 0 ? "Solo · " : ""}
               {p.handle} · Lv {1 + Math.floor(p.xp / 500)}
             </button>
             <b>

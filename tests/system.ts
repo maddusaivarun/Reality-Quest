@@ -22,8 +22,18 @@ const boot = async () => {
     env,
     stdio: "inherit",
   });
-  await sleep(700);
-  return p;
+  for (let i = 0; i < 100 && p.exitCode === null; i++) {
+    const ready = await fetch("http://127.0.0.1:3785/healthz").catch(
+      () => undefined,
+    );
+    if (ready?.ok) {
+      await ready.text();
+      return p;
+    }
+    await sleep(100);
+  }
+  p.kill();
+  throw Error("Test server failed to become healthy");
 };
 function account(handle: string) {
   let cookie = "";
