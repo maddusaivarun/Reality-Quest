@@ -31,6 +31,7 @@ function App() {
     [device, setDevice] = useState(__DEVICE_ONLY__),
     [page, change] = useState("home"),
     [err, error] = useState(""),
+    [saving, setSaving] = useState(false),
     [menu, toggle] = useState(false),
     [light, theme] = useState(() => {
       try {
@@ -60,6 +61,7 @@ function App() {
   async function send(a: string, data?: unknown, next?: string) {
     if (pending.current) return false;
     pending.current = true;
+    setSaving(true);
     version.current++;
     error("");
     try {
@@ -74,6 +76,7 @@ function App() {
       return false;
     } finally {
       pending.current = false;
+      setSaving(false);
     }
   }
   useEffect(() => {
@@ -126,20 +129,34 @@ function App() {
   }, [s?.p?.id]);
   useEffect(() => {
     if (!s?.team) return;
-    const timer = setInterval(async () => {
-      if (document.hidden || pending.current) return;
+    let active = true;
+    let refreshing = false;
+    async function refreshTeam() {
+      if (document.hidden || !navigator.onLine || pending.current || refreshing)
+        return;
+      refreshing = true;
       const v = version.current;
       try {
         const r = await api("state");
-        if (v === version.current) {
+        if (active && v === version.current) {
           set(r);
           if (!r.p) go("login");
         }
       } catch (e) {
-        fail(e);
+        if (active && v === version.current) fail(e);
+      } finally {
+        refreshing = false;
       }
-    }, 3500);
-    return () => clearInterval(timer);
+    }
+    const timer = setInterval(refreshTeam, 3500);
+    document.addEventListener("visibilitychange", refreshTeam);
+    window.addEventListener("online", refreshTeam);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshTeam);
+      window.removeEventListener("online", refreshTeam);
+    };
   }, [s?.team?.code]);
   function play(id: number, eid?: number) {
     if (!s?.p) return go("register");
@@ -339,7 +356,7 @@ function App() {
         )}
         <Suspense fallback={<div className="loading" />}>
           {s ? (
-            body({ s, go, send, play, fail })
+            body({ s, go, send, play, fail, saving })
           ) : (
             <div className="loading" aria-label="Loading world" />
           )}

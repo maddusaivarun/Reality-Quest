@@ -279,7 +279,7 @@ function Effects({ c }: { c: Choice }) {
   );
 }
 export function Play(props: Actions) {
-  const { s, send, go } = props,
+  const { s, send, go, saving } = props,
     r = s.run;
   if (!r)
     return <button onClick={() => go("missions")}>Choose a mission</button>;
@@ -376,7 +376,19 @@ export function Play(props: Actions) {
             {r.team && (
               <aside>
                 Private clue · {r.clue}
-                <button onClick={() => choice(-1)}>Share clue</button>
+                <button
+                  disabled={saving || r.shared.includes(r.clue)}
+                  onClick={() => choice(-1)}
+                >
+                  {r.shared.includes(r.clue) ? "Clue shared" : "Share clue"}
+                </button>
+                <span role="status">
+                  {saving
+                    ? "Saving…"
+                    : r.voted !== null && r.voted >= 0
+                      ? "Vote recorded"
+                      : ""}
+                </span>
                 <p>
                   Crew intel · {r.shared.join(" • ") || "No clues shared yet"}
                 </p>
@@ -390,6 +402,7 @@ export function Play(props: Actions) {
             {r.options.map((x, i) => (
               <button
                 className="choice"
+                disabled={saving}
                 key={x}
                 aria-pressed={r.voted === i}
                 onClick={() => choice(i)}
@@ -424,6 +437,7 @@ export function Play(props: Actions) {
             </small>
             <button
               className="link"
+              disabled={saving}
               onClick={() =>
                 confirm(
                   "Close this round for all participants? Past costs remain.",

@@ -18,6 +18,7 @@ export async function api<T = State>(
 }
 export type Actions = {
   s: State;
+  saving: boolean;
   go: (page: string) => void;
   send: (action: string, data?: unknown, page?: string) => Promise<boolean>;
   fail: (e: unknown) => void;
