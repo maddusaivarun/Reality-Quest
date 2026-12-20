@@ -1,16 +1,28 @@
 """Run after npm run build. Set QUEST_URL to exercise a deployed guest site."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-import os
+import os, json
+from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
 class Static(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        if policy:
+            self.send_header("Content-Security-Policy",policy)
+        super().end_headers()
+
     def log_message(self, *args):
         pass
 
 url = os.getenv("QUEST_URL")
 if not url:
+    config = Path(".vercel/output/config.json")
+    policy = None
+    if config.exists():
+        routes = json.loads(config.read_text())["routes"]
+        policy = next(route["headers"]["Content-Security-Policy"] for route in routes
+                      if "Content-Security-Policy" in route.get("headers", {}))
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Static, directory="dist"))
     Thread(target=server.serve_forever, daemon=True).start()
 
@@ -21,6 +33,7 @@ with sync_playwright() as w:
         page = browser.new_page(viewport={"width":width,"height":844},reduced_motion="reduce")
         errors = []
         page.on("pageerror",lambda e:errors.append(str(e)))
+        page.on("console",lambda msg:errors.append(msg.text[:300]) if msg.type=="error" else None)
         if not url:
             page.route("**/api/state",lambda route:route.fulfill(json={"deviceOnly":True}))
         page.goto(url or f"http://127.0.0.1:{server.server_port}",wait_until="domcontentloaded")
@@ -45,6 +58,7 @@ with sync_playwright() as w:
         click("Save reflection")
         assert save()["p"]["xp"]==120
         missions()
+        assert not errors,errors
         for level in ("School","College","Advanced"):
             click(level)
             assert page.locator("article.panel").count()==35

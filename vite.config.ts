@@ -12,6 +12,8 @@ const catalog = seeds.map(({ clues, responses, twist, ...mission }, i) => ({
   done: false,
 }));
 export default defineConfig({
+  // Serve fonts as same-origin files under the production content policy.
+  build: { assetsInlineLimit: 0 },
   define: {
     __DEVICE_ONLY__: JSON.stringify(
       process.env.VERCEL === "1" && !process.env.TURSO_DATABASE_URL,
