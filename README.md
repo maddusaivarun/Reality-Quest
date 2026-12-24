@@ -8,6 +8,18 @@ Choose School, College or Advanced to set your clock and default recommendations
 
 The daily challenge earns 50 XP once per local date. Three distinct missions in a Monday–Sunday week earn 150 XP once. Daily play builds a streak. Solo progress and calendar checks are local, unsuitable for verified competition. On new missions, an optional NVIDIA goal after the opening decision can add 30 XP to the best score. Only a preset mission number, option index and difficulty leave the browser for this request. The server accepts only a fixed goal type and uses a built-in goal on provider failure.
 
+## Arcade
+
+Open [Arcade](https://reality-quest-peach.vercel.app/#arcade) or choose Play arcade on the guest home page. A first play creates an Explorer profile on this browser. Existing solo players keep their missions and XP.
+
+- Solar Sprint supports lane taps, swipes, arrow keys and steering buttons. Collect enough power cells and keep at least one shield.
+- Grid Rescue uses clockwise rotations to restore the power grid. Each hint costs 100 points and each turn over target costs 20, with a minimum winning score of 100.
+- Beat Vault uses four pads, then six. Repeat three growing sequences with the pads or number keys. A third miss ends the attempt. Sound is optional.
+
+Each game has 12 sequential levels. Each cleared level saves its best score up to 1,000 points. The first clear adds one skill point. XP equals 20 plus 10 per 250 points, with only the improvement credited on replay. The last level awards a badge. Unfinished attempts reset on reload. Scores are device-local and unsuitable for competitive rankings.
+
+Run `npm test` for level and scoring checks. After `npm run build:vercel`, run `python tests/arcade_browser.py` with Playwright Chromium installed to check gameplay and persistence.
+
 ## Deploy to Vercel
 
 [Import Reality Quest](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmaddusaivarun%2FReality-Quest) or use Add New → Project and select the existing GitHub repository to keep updates connected.

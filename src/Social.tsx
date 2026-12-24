@@ -106,7 +106,7 @@ export function Auth({
     </form>
   );
 }
-export function Welcome({ s, play }: Actions) {
+export function Welcome({ s, play, go }: Actions) {
   return (
     <article className="panel narrow">
       <small>
@@ -120,10 +120,11 @@ export function Welcome({ s, play }: Actions) {
       <button className="primary" onClick={() => play(1)}>
         Mission 01 · The festival favor
       </button>
+      {s.p?.id === 0 && <button onClick={() => go("arcade")}>Play arcade</button>}
     </article>
   );
 }
-export function Profile({ s, send }: Actions) {
+export function Profile({ s, send, go }: Actions) {
   const p = s.p!;
   return (
     <>
@@ -163,6 +164,12 @@ export function Profile({ s, send }: Actions) {
             ))}
             {!s.badges.length && "Finish your first mission to earn a badge."}
           </div>
+          {p.id === 0 && (
+            <button onClick={() => go("arcade")}>
+              Arcade · {Object.keys(s.arcade ?? {}).length} cleared ·{" "}
+              {Object.values(s.arcade ?? {}).reduce((a,b) => a+b,0)} pts
+            </button>
+          )}
           <h3>Your journey</h3>
           <p>
             {s.run && !s.run.ended ? "Playing " + s.run.title : "Exploring"} ·{" "}

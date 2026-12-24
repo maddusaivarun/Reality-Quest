@@ -26,11 +26,12 @@ import { Auth, Welcome, Profile, Teams, Events, Rank } from "./Social";
 import { api, cash, type Actions } from "./api";
 import type { State } from "../shared";
 declare const __DEVICE_ONLY__: boolean;
+const Arcade = lazy(() => import("./arcade/Arcade"));
 const Staff = lazy(() => import("./Staff"));
 function App() {
   const [s, set] = useState<State>(() => resume() ?? guest),
     [device, setDevice] = useState(__DEVICE_ONLY__),
-    [page, change] = useState("home"),
+    [page, change] = useState(location.hash === "#arcade" ? "arcade" : "home"),
     [err, error] = useState(""),
     [saving, setSaving] = useState(false),
     [menu, toggle] = useState(false),
@@ -48,6 +49,8 @@ function App() {
   function go(next: string) {
     toggle(false);
     error("");
+    if(next === "arcade" || location.hash === "#arcade")
+      history.replaceState(null,"",location.pathname+location.search+(next==="arcade"?"#arcade":""));
     change(next);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => document.querySelector("main")?.focus());
@@ -176,6 +179,7 @@ function App() {
   const nav = [
     ["world", "World"],
     ["missions", "Missions"],
+    ...(local ? [["arcade", "Arcade"]] : []),
     ...(local
       ? []
       : [
@@ -196,6 +200,8 @@ function App() {
       (page === "world" || page === "missions" || page.startsWith("zone"))
     )
       a = { ...a, s: { ...a.s, list: a.s.list.filter((m) => !m.team) } };
+    if (page === "arcade" && local) return <Arcade {...a} />;
+    if (page === "arcade" && !local) return <World {...a} />;
     if (page === "world") return <World {...a} />;
     if (page === "missions" || page.startsWith("zone"))
       return <Catalog key={page} page={page} {...a} />;

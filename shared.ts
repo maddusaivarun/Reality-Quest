@@ -132,6 +132,7 @@ export type EventSpec = {
   missions: number[];
 };
 export type State = {
+  arcade?: Record<string, number>;
   cycle?: {
     streak: number;
     last?: number;

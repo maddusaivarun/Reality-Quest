@@ -35,7 +35,10 @@ export function World({ s, go }: Actions) {
     <>
       <div className="between">
         <h2>World map</h2>
-        <button onClick={() => go("missions")}>Mission list</button>
+        <div className="row">
+          {s.p?.id === 0 && <button onClick={() => go("arcade")}>Play arcade</button>}
+          <button onClick={() => go("missions")}>Mission list</button>
+        </div>
       </div>
       <Recovery fallback={<MapFallback />}>
         <Suspense fallback={<div className="loading" />}>

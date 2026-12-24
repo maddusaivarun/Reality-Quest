@@ -1,3 +1,4 @@
+import { games, stages, score } from "./arcade/rules";
 import {
   alliance,
   gate,
@@ -194,6 +195,27 @@ export function solo(current: State, action: string, input: unknown): State {
   switch (action) {
     case "solo":
       break;
+    case "arcade": {
+      const { game, stage, points } = input as {
+        game: number;
+        stage: number;
+        points: number;
+      };
+      const records = (s.arcade ??= {});
+      const result = score(records, game, stage, points);
+      records[result.id] = result.best;
+      p.xp += result.xp;
+      if (result.first) {
+        const { skill, badge } = games[game];
+        s.skills[skill] = (s.skills[skill] || 0) + 1;
+        const award = stage === stages ? badge : "";
+        if (award && !s.badges.includes(award)) {
+          s.badges.push(award);
+          if (p.alerts) s.messages.unshift("Unlocked • " + award);
+        }
+      }
+      break;
+    }
     case "start": {
       if (s.run && !s.run.ended)
         throw Error("Finish or leave the active mission first.");

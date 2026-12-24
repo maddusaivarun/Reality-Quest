@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Compass,
+  Gamepad2,
   GraduationCap,
   Rocket,
   Landmark,
@@ -72,6 +73,11 @@ export function Landing({ s, go, device }: Actions & { device: boolean }) {
             <button onClick={() => go("world")}>
               <Compass /> Explore the world
             </button>
+            {device && (
+              <button onClick={() => go("arcade")}>
+                <Gamepad2 /> Play arcade
+              </button>
+            )}
           </div>
         </div>
       </section>
