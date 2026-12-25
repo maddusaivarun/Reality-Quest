@@ -1,3 +1,4 @@
+import {fieldGames,missionGame} from "./arcade/field";
 import { Recovery } from "./Recovery";
 import {
   alliance,
@@ -295,6 +296,8 @@ export function Play(props: Actions) {
     r = s.run;
   if (!r)
     return <button onClick={() => go("missions")}>Choose a mission</button>;
+  const sim=missionGame(r.mid)
+  const unlocked=!!s.arcade?.[sim+'-1']
   const choice = (index: number) =>
     send("choose", { index, id: r.id, step: r.step });
   return (
@@ -374,6 +377,11 @@ export function Play(props: Actions) {
         ) : (
           <>
             <p className="scene">{r.scene}</p>
+            {s.p?.id===0 && sim>=3 && <aside className="mission-side">
+             <small>{unlocked?"New decision unlocked":"Optional side game"}</small>
+             <p>{unlocked?fieldGames[sim-3].label+' · available on decision two.':fieldGames[sim-3].description+" Win level 1 for an extra decision."}</p>
+             <button onClick={()=>go("field"+sim)}>Play {fieldGames[sim-3].title} <ArrowRight/></button>
+            </aside>}
             {r.evidence && (
               <div>
                 <small>Evidence locker · simulation</small>

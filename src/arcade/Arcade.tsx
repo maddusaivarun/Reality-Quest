@@ -15,10 +15,49 @@ import Sprint from "./Sprint";
 import { Grid, Beat } from "./Puzzles";
 import "./arcade.css";
 
-const players = [Sprint, Grid, Beat];
-const colors = ["#63e6ff", "#bcfa48", "#ff9eda"];
+import { Crew, WalletGame, Desk, Market } from "./FieldGames";
+import { fieldGames, missionGame } from "./field";
+import {
+  Users,
+  Calendar,
+  Clock,
+  Wallet,
+  Bus,
+  Laptop,
+  ScanEye,
+  Flag,
+  ShieldCheck,
+  Store,
+  Coins,
+  ChartColumn,
+} from "lucide-react";
+const players = [Sprint, Grid, Beat, Crew, WalletGame, Desk, Market];
+const icons = [
+  [Calendar, Users, Clock],
+  [Bus, Wallet, Laptop],
+  [Flag, ScanEye, ShieldCheck],
+  [Coins, Store, ChartColumn],
+];
+
+const colors = [
+  "#63e6ff",
+  "#bcfa48",
+  "#ff9eda",
+  "#76dfff",
+  "#bffc69",
+  "#d5afff",
+  "#ffc66c",
+];
 const range = Array.from({ length: stages }, (_, i) => i + 1);
 function Cover({ game: g }: { game: number }) {
+  if (g >= 3)
+    return (
+      <div aria-hidden="true" className="f-art" style={{ color: colors[g] }}>
+        {icons[g - 3].map((Icon, i) => (
+          <Icon key={i} />
+        ))}
+      </div>
+    );
   return (
     <svg className="ac-cover" viewBox="0 0 360 184" aria-hidden="true">
       <defs>
@@ -186,10 +225,18 @@ type Result = {
   saved: boolean;
   first: boolean;
 };
-export default function Arcade({ s, send, saving, go }: Actions) {
+export default function Arcade({
+  s,
+  send,
+  saving,
+  go,
+  initial = -1,
+}: Actions & { initial?: number }) {
   const records = s.arcade ?? {};
-  const [game, select] = useState(-1),
-    [stage, setStage] = useState(0),
+  const [game, select] = useState(initial),
+    [stage, setStage] = useState(
+      initial >= 3 ? nextStage(records, initial) : 0,
+    ),
     [attempt, restart] = useState(0),
     [result, setResult] = useState<Result>();
   const top = useRef<HTMLDivElement>(null),
@@ -248,41 +295,58 @@ export default function Arcade({ s, send, saving, go }: Actions) {
             </b>
           </div>
           <p>
-            Three games · {Object.keys(records).length} /{" "}
+            {games.length} games · {Object.keys(records).length} /{" "}
             {games.length * stages} levels cleared. Beat your best to earn more
             XP.
           </p>
-          <div className="ac-cards">
-            {games.map((v, i) => {
-              const cleared = range.filter((n) => records[key(i, n)]).length;
-              return (
-                <article key={v.title}>
-                  <Cover game={i} />
-                  <div>
-                    <small style={{ color: colors[i] }}>
-                      {v.tag} · {cleared}/{stages} cleared
-                    </small>
-                    <h3>{v.title}</h3>
-                    <p>{v.description}</p>
-                    <button
-                      className="primary"
-                      disabled={saving}
-                      onClick={() => start(i, nextStage(records, i))}
-                    >
-                      {cleared === stages
-                        ? "Replay"
-                        : cleared
-                          ? "Continue"
-                          : "Play"}{" "}
-                      {v.title}
-                      <ArrowRight />
-                    </button>
-                    <button onClick={() => open(i)}>Choose level</button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          {[
+            [3, 4, 5, 6],
+            [0, 1, 2],
+          ].map((group, section) => (
+            <section key={section}>
+              <h3>{section ? "Quick challenges" : "Mission games"}</h3>
+              {!section && (
+                <p>
+                  Play these simulations to unlock new decisions in your solo
+                  missions.
+                </p>
+              )}
+              <div className="ac-cards">
+                {group.map((i) => {
+                  const v = games[i];
+                  const cleared = range.filter(
+                    (n) => records[key(i, n)],
+                  ).length;
+                  return (
+                    <article key={v.title}>
+                      <Cover game={i} />
+                      <div>
+                        <small style={{ color: colors[i] }}>
+                          {v.tag} · {cleared}/{stages} cleared
+                        </small>
+                        <h3>{v.title}</h3>
+                        <p>{v.description}</p>
+                        <button
+                          className="primary"
+                          disabled={saving}
+                          onClick={() => start(i, nextStage(records, i))}
+                        >
+                          {cleared === stages
+                            ? "Replay"
+                            : cleared
+                              ? "Continue"
+                              : "Play"}{" "}
+                          {v.title}
+                          <ArrowRight />
+                        </button>
+                        <button onClick={() => open(i)}>Choose level</button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
           <p>
             {!s.p ? "Playing creates an Explorer guest profile. " : ""}Progress
             saves in this browser after each win. Each level counts your highest
@@ -308,6 +372,17 @@ export default function Arcade({ s, send, saving, go }: Actions) {
             )}
           </div>
           <h2>{info.title}</h2>
+          {game >= 3 && (
+            <small>
+              Mission {String(fieldGames[game - 3].mission).padStart(2, "0")} ·{" "}
+              {info.tag}
+            </small>
+          )}
+          {s.run && !s.run.ended && missionGame(s.run.mid) === game && (
+            <button className="link" onClick={() => go("play")}>
+              Return to mission
+            </button>
+          )}
           {!stage ? (
             <>
               <p>{info.description}</p>
@@ -352,6 +427,19 @@ export default function Arcade({ s, send, saving, go }: Actions) {
                       : "Level cleared"}
               </h3>
               <p>{result.reason}</p>
+              {game >= 3 && result.saved && result.points > 0 && (
+                <p>Decision unlocked · {fieldGames[game - 3].label}</p>
+              )}
+              {game >= 3 &&
+                result.saved &&
+                result.points > 0 &&
+                s.run &&
+                !s.run.ended &&
+                missionGame(s.run.mid) === game && (
+                  <button onClick={() => go("play")}>
+                    Continue mission <ArrowRight />
+                  </button>
+                )}
               {result.points > 0 && (
                 <>
                   <div>

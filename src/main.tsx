@@ -200,7 +200,8 @@ function App() {
       (page === "world" || page === "missions" || page.startsWith("zone"))
     )
       a = { ...a, s: { ...a.s, list: a.s.list.filter((m) => !m.team) } };
-    if (page === "arcade" && local) return <Arcade {...a} />;
+    if(page.startsWith("field") && p?.id===0)return <Arcade key={page} initial={Number(page.slice(5))} {...a}/>
+    if (page === "arcade" && local) return <Arcade key="arcade" {...a} />;
     if (page === "arcade" && !local) return <World {...a} />;
     if (page === "world") return <World {...a} />;
     if (page === "missions" || page.startsWith("zone"))

@@ -1,3 +1,4 @@
+import { fieldGames } from "./field.ts";
 export const games = [
   {
     title: "Solar Sprint",
@@ -22,6 +23,7 @@ export const games = [
     description:
       "Watch the pads light up. Play the same sequence to crack three locks.",
   },
+  ...fieldGames,
 ];
 export const stages = 12;
 export type Round = {

@@ -12,13 +12,24 @@ The daily challenge earns 50 XP once per local date. Three distinct missions in 
 
 Open [Arcade](https://reality-quest-peach.vercel.app/#arcade) or choose Play arcade on the guest home page. A first play creates an Explorer profile on this browser. Existing solo players keep their missions and XP.
 
+### Mission games
+
+Winning the first level adds an extra second decision to the linked mission, including a mission already in progress. In-game funds and hours stay inside each simulation. Choosing the unlocked action spends or earns campaign resources. Existing arcade records keep their original IDs.
+
+- **01 · Festival Crew** — Assign volunteer hours to all three jobs by dragging or tapping. A coordinated move becomes available when rain hits.
+- **02 · 72-Hour Wallet** — Allocate ₹10,000 across transport, meals and repairs. Rework the plan after an unexpected expense to unlock a projector reserve.
+- **03 · Evidence Desk** — Compare fictional messages with original sources. Flag only altered fields to unlock an official correction.
+- **07 · Market Rush** — Run a three-day stall. Adjust pricing and production to cover rent and avoid waste, then use a tested price in First customer.
+
+### Quick challenges
+
 - Solar Sprint supports lane taps, swipes, arrow keys and steering buttons. Collect enough power cells and keep at least one shield.
 - Grid Rescue uses clockwise rotations to restore the power grid. Each hint costs 100 points and each turn over target costs 20, with a minimum winning score of 100.
 - Beat Vault uses four pads, then six. Repeat three growing sequences with the pads or number keys. A third miss ends the attempt. Sound is optional.
 
 Each game has 12 sequential levels. Each cleared level saves its best score up to 1,000 points. The first clear adds one skill point. XP equals 20 plus 10 per 250 points, with only the improvement credited on replay. The last level awards a badge. Unfinished attempts reset on reload. Scores are device-local and unsuitable for competitive rankings.
 
-Run `npm test` for level and scoring checks. After `npm run build:vercel`, run `python tests/arcade_browser.py` with Playwright Chromium installed to check gameplay and persistence.
+Run `npm test` for level and scoring checks. After `npm run build:vercel`, run `python tests/field_browser.py` and `python tests/arcade_browser.py` with Playwright Chromium installed to check gameplay and persistence.
 
 ## Deploy to Vercel
 

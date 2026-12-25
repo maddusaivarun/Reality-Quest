@@ -1,0 +1,324 @@
+.field {
+  padding: 16px;
+  background: #101b34;
+  color: #f4f7ff;
+  border-radius: 22px;
+  --surface: #192944;
+  --border: #384e6d;
+  --accent: #bdff52;
+  --muted: #c4cee8;
+  --text: white;
+  --ink: #76dfff;
+}
+.field.budget {
+  --ink: #bffc69;
+}
+.field.desk {
+  --ink: #d5afff;
+}
+.field.market {
+  --ink: #ffc66c;
+}
+.field .f-banner,
+.f-event,
+.f-receipt {
+  border-radius: 14px;
+  padding: 12px;
+  background: #233658;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.field .f-banner {
+  background: var(--ink);
+  color: #091633;
+  font-size: 18px;
+  text-align: left;
+}
+.f-banner span {
+  margin-left: auto;
+  font-size: 14px;
+}
+.field p {
+  color: #d1ddf6;
+  font-size: 14px;
+}
+.field button {
+  touch-action: manipulation;
+}
+.field .primary {
+  background: var(--ink);
+  color: #0a172e;
+  margin: 5px;
+}
+.f-event {
+  color: #ffdd9c;
+  justify-content: center;
+}
+.f-receipt {
+  margin: 10px auto;
+  color: #bcfa48;
+}
+.f-stations,
+.f-team,
+.f-shop {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.field :is(.f-stations, .f-team, .f-shop) button {
+  flex-direction: column;
+  font-size: 14px;
+  padding: 9px 3px;
+  gap: 3px;
+}
+.field :is(.f-stations, .f-team, .f-shop) span {
+  font-size: 13px;
+  font-weight: 650;
+}
+.f-stations progress {
+  width: 90%;
+  accent-color: var(--ink);
+  height: 10px;
+  margin: 6px 0;
+}
+.f-stations button {
+  min-height: 120px;
+}
+.f-stations button[data-ready="true"] {
+  color: #c2ff8a;
+  background: #114038;
+}
+.f-team {
+  grid-template-columns: 1fr 1fr;
+}
+.f-team button {
+  cursor: grab;
+}
+.field button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: #243b55;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.f-shop {
+  grid-template-columns: 24px repeat(3, minmax(0, 1fr));
+  align-items: center;
+}
+.f-shop button {
+  height: 100%;
+}
+.f-shop button:disabled {
+  opacity: 0.76;
+}
+.field label {
+  display: block;
+  color: var(--ink);
+  text-align: left;
+  margin: 14px 0;
+}
+.field input[type="range"] {
+  width: 100%;
+  padding: 0;
+  min-height: 36px;
+  display: block;
+  cursor: pointer;
+  accent-color: var(--ink);
+}
+.f-evidence {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.f-evidence button {
+  display: grid;
+  grid-template-columns: 20px 1fr 1fr;
+  padding: 7px 10px;
+  text-align: left;
+  font-size: 14px;
+}
+.f-evidence button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.f-evidence small {
+  display: block;
+  color: #b5c7ee;
+  font-size: 10px;
+}
+.f-evidence span:last-child:not(:nth-child(2)) {
+  color: #c7fc97;
+}
+.f-crowd {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(10, 1fr);
+  margin: 16px auto;
+}
+.f-crowd i {
+  background: #24334d;
+  border-radius: 5px;
+  min-height: 23px;
+  transition: background 0.2s;
+}
+.f-crowd i[data-stock="true"] {
+  background: #ffa582;
+}
+.f-crowd i[data-demand="true"] {
+  border: 2px solid #99e6ff;
+}
+.f-crowd i[data-stock="true"][data-demand="true"] {
+  background: #62dccc;
+}
+.f-art {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 50% 40%, #fff3, transparent 65%),
+    linear-gradient(145deg, #22396b, #08142e);
+  aspect-ratio: 360/184;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--tint);
+}
+.f-art:before {
+  position: absolute;
+  inset: -20%;
+  content: "";
+  background: radial-gradient(currentColor 1px, transparent 1.8px) center/19px
+    19px;
+  opacity: 0.38;
+  transform: rotate(-14deg);
+}
+.f-art svg {
+  position: absolute;
+  width: 29%;
+  height: 59%;
+  padding: 5%;
+  border-radius: 24%;
+  background: currentColor;
+  stroke: #122043;
+  transform: rotate(-8deg);
+  box-shadow:
+    0 10px #111831,
+    0 18px 30px #02081f66;
+  z-index: 1;
+  transition: transform 0.25s;
+}
+.f-art svg:first-child,
+.f-art svg:last-child {
+  width: 19%;
+  height: 39%;
+  padding: 3%;
+  background: #e9fbff;
+  transform: translate(-127%, 23%) rotate(-20deg);
+  z-index: 0;
+}
+.f-art svg:last-child {
+  transform: translate(127%, -18%) rotate(20deg);
+}
+article:hover .f-art svg:nth-child(2) {
+  transform: translateY(-5%) rotate(4deg);
+}
+.ac-cards:has(.f-art) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ac-cards:has(.f-art) article > div {
+  padding: 14px;
+}
+.ac-cards:has(.f-art) h3 {
+  font-size: clamp(31px, 3vw, 43px);
+}
+.ac-cards:has(.f-art) button {
+  padding: 11px 6px;
+  font-size: 15px;
+}
+@media (max-width: 1150px) {
+  .ac-cards:has(.f-art) {
+    grid-template-columns: 1fr 1fr;
+    max-width: 880px;
+  }
+}
+@media (max-width: 620px) {
+  .ac-cards:has(.f-art) {
+    grid-template-columns: 1fr;
+    max-width: 450px;
+  }
+  .field {
+    padding: 10px;
+  }
+  .field .f-banner {
+    font-size: 16px;
+  }
+  .field .f-shop button,
+  .field .f-stations button {
+    font-size: 12px;
+  }
+  .f-shop {
+    grid-template-columns: 18px repeat(3, minmax(0, 1fr));
+  }
+  .f-evidence button {
+    font-size: 13px;
+  }
+  .f-banner span {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .f-art svg {
+    transition: none;
+  }
+}
+.field .f-banner b {
+  color: #091633;
+}
+.f-crowd {
+  margin-bottom: 6px;
+}
+.f-key {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #d7efff;
+}
+.f-key span:before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #99e6ff;
+  margin-right: 4px;
+  border-radius: 3px;
+}
+.f-key span:first-child:before {
+  background: #62dccc;
+}
+.f-key span:last-child:before {
+  background: #ffa582;
+  border-color: #ffa582;
+}
+.field .f-receipt {
+  color: #defa9c;
+}
+.field .f-meter {
+  width: 100%;
+  height: 10px;
+  accent-color: #ffc66c;
+  margin: 5px 0;
+}
+.ac-stage > small {
+  display: block;
+  margin: 0 auto 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .f-stations button[data-ready="true"],
+  .f-receipt,
+  .field .f-event {
+    animation: enter 0.25s ease-out;
+  }
+}

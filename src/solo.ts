@@ -1,3 +1,4 @@
+import {extra} from "./arcade/field";
 import { games, stages, score } from "./arcade/rules";
 import {
   alliance,
@@ -64,6 +65,8 @@ function options(s: Save) {
       hours: 1,
       skill: "Teamwork",
     });
+  const earned=extra(r.mid,s.arcade)
+  if(earned)choices.push(earned)
   return choices;
 }
 function choose(s: Save, c: Choice) {
@@ -205,6 +208,7 @@ export function solo(current: State, action: string, input: unknown): State {
       const result = score(records, game, stage, points);
       records[result.id] = result.best;
       p.xp += result.xp;
+      if(s.run?.step===1 && !s.run.ended) s.run.options=options(s).map(c=>c.label);
       if (result.first) {
         const { skill, badge } = games[game];
         s.skills[skill] = (s.skills[skill] || 0) + 1;

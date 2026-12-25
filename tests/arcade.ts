@@ -48,7 +48,7 @@ test("Arcade progress cannot skip stages or award duplicate XP", () => {
   for (const points of [-1, 0, 1001, NaN, 0.25])
     assert.throws(() => score(records, 0, 1, points));
   assert.throws(() => score(records, 0, 2, 500));
-  assert.throws(() => score(records, 3, 1, 500));
+  assert.throws(() => score(records, games.length, 1, 500));
   for (let game = 0; game < games.length; game++) {
     for (let level = 1; level <= stages; level++) {
       const id = key(game, level);
@@ -66,6 +66,6 @@ test("Arcade progress cannot skip stages or award duplicate XP", () => {
   }
   assert.equal(
     Object.values(records).reduce((a, b) => a + b, 0),
-    36000,
+    games.length * stages * 1000,
   );
 });
